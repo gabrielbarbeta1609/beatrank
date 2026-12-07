@@ -820,7 +820,7 @@ const VIEWS={
   m.append(h('h1',{class:'pt'},'Seu perfil'));
   m.append(h('section',{class:'prof'},
    h('div',{class:'avbig',id:'avbig'},av(S.user.nome,S.user.avatar),h('label',{for:'avfile',title:'Trocar foto','aria-label':'Trocar foto de perfil'},ic('camera')),file),
-   h('div',null,h('h1',null,S.user.nome),h('p',{class:'em'},S.user.email||''),
+   h('div',null,h('div',{class:'row',style:'gap:6px'},h('h1',{style:'margin:0'},S.user.nome),h('button',{class:'ib',onclick:renameUser,'aria-label':'Trocar nome de usuário',title:'Trocar nome'},ic('edit'))),h('p',{class:'em',style:'margin-top:4px'},S.user.email||''),
     h('div',{class:'row'},h('label',{class:'btn pri',for:'avfile',style:'cursor:pointer'},ic('camera'),S.user.avatar?'Trocar foto':'Adicionar foto'),
      S.user.avatar?h('button',{class:'btn',onclick:removeAvatar},ic('trash'),'Remover foto'):null))));
   m.append(h('div',{class:'pstats'},h('div',null,h('b',null,me.pos?me.pos+'º':'–'),h('span',null,'no ranking')),h('div',null,h('b',null,fmtN(me.total)),h('span',null,'pontos no mês')),h('div',null,h('b',null,fmtN(me.min)),h('span',null,'minutos ouvidos')),h('div',null,h('b',null,fmtN(me.jogo)),h('span',null,'pontos no jogo'))));
@@ -940,6 +940,32 @@ async function changeAvatar(f){
 function removeAvatar(){confirmBox('Remover foto?','Seu perfil volta a mostrar as suas iniciais.','Remover',async()=>{
  try{if(!S.demo)await S.sb.storage.from('avatars').remove([S.user.id+'/avatar.jpg']);await saveAvatar('');toast('Foto removida.');}
  catch(e){toast('Não foi possível remover a foto.','bad');}});}
+
+// ---------- Nome de usuário ----------
+function renameUser(){
+ const inp=h('input',{type:'text',maxlength:'20',value:S.user.nome,autocomplete:'nickname','aria-label':'Novo nome de usuário'});
+ const err=h('p',{class:'err',role:'alert'});const ok=h('button',{class:'btn pri',type:'submit'},'Salvar');
+ openModal(h('h3',null,'Trocar nome de usuário'),h('p',{class:'hint'},'É assim que você aparece no ranking e nas playlists que publicar.'),
+  h('form',{style:'display:grid;gap:12px',onsubmit:async e=>{e.preventDefault();err.textContent='';
+   const n=inp.value.trim();
+   if(n.length<3||!/^[\w.\-]+$/.test(n)){err.textContent='Use de 3 a 20 letras, números, ponto, hífen ou _ (sem espaços).';return;}
+   if(n===S.user.nome){closeModal();return;}
+   ok.disabled=true;
+   try{
+    if(S.demo){if(MEM.sc.some(r=>r.user_id!==S.user.id&&norm(r.nome_usuario)===norm(n))){err.textContent='Esse nome já está em uso. Tente outro.';return;}
+     MEM.sc.forEach(r=>{if(r.user_id===S.user.id)r.nome_usuario=n;});MEM.pl.forEach(p=>{if(p.user_id===S.user.id)p.dono_nome=n;});}
+    else{
+     const dup=await S.sb.from('pontuacoes').select('user_id').ilike('nome_usuario',n).neq('user_id',S.user.id).limit(1);
+     if(dup.data&&dup.data.length){err.textContent='Esse nome já está em uso. Tente outro.';return;}
+     const r=await S.sb.auth.updateUser({data:{nome_usuario:n}});if(r.error){err.textContent=trad(r.error);return;}
+     await Promise.all([S.sb.from('pontuacoes').update({nome_usuario:n}).eq('user_id',S.user.id),S.sb.from('playlists').update({dono_nome:n}).eq('user_id',S.user.id)]);
+    }
+    S.user.nome=n;S.mine.forEach(p=>p.dono_nome=n);if(Array.isArray(S.rank))S.rank.forEach(r=>{if(r.id===S.user.id)r.nome=n;});
+    closeModal();refreshMe();render();toast('Agora você é '+n+'!');
+   }catch(ex){err.textContent=trad(ex);}finally{ok.disabled=false;}}},
+   h('label',null,'Nome de usuário',inp),err,h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',type:'button',onclick:closeModal},'Cancelar'),ok)));
+ setTimeout(()=>inp.select(),30);
+}
 
 // ---------- Senha ----------
 function checkNew(a,b){if(a.length<6)return 'A nova senha precisa ter pelo menos 6 caracteres.';if(a!==b)return 'As duas senhas não são iguais.';return '';}
