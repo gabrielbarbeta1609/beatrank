@@ -102,6 +102,7 @@ button.tp{cursor:pointer}
     <button data-v="jogar" data-i="game"><span>Jogar</span><b class="pill">+pts</b></button>
     <button data-v="ranking" data-i="trophy"><span>Ranking</span></button>
     <button data-v="perfil" data-i="user" class="dsk"><span>Perfil</span></button>
+    <button data-v="admin" data-i="shield" class="dsk" id="navadm" hidden><span>Painel do dono</span></button>
   </nav>
   <div class="sideh"><span>Suas playlists</span><button class="ib" id="snew" aria-label="Criar playlist" title="Criar playlist"></button></div>
   <div class="spl" id="spl"></div>
@@ -278,6 +279,17 @@ body.paused .eqm i{animation-play-state:paused}
 .lnk{border:0;background:none;padding:0;color:#f0abfc;font-weight:700;font-size:14px;justify-self:start;text-decoration:underline;text-underline-offset:3px}
 .lnk:hover{color:#fff}
 @media(max-width:760px){.dsk{display:none!important}}
+.ar{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--s1);transition:background .2s;animation:fade .3s ease-out both}
+.ar:hover{background:var(--s2)}
+.ar .pc{width:42px;height:42px;border-radius:10px}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.tag.ban{background:#fb718526;color:#fda4af}.tag.dono{background:var(--g);color:#fff}
+.adm{display:grid;gap:6px}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.bscreen{text-align:center;justify-items:center}
+.bscreen .halo{position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#18181b;border:1px solid #fb718566}
+.bscreen .halo .ic{width:32px;height:32px;color:var(--bad)}
+.bscreen h1{font-size:30px}
 @media(max-width:600px){.prof{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.prof .row{justify-content:center}.pstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .p1 .av{width:60px;height:60px;font-size:19px;box-shadow:0 0 0 3px #09090b,0 0 0 5px #ec4899}
 .rk{display:grid;gap:6px;max-width:760px;margin-top:18px}
@@ -416,6 +428,7 @@ body.hp .pb{transform:none}
     <button type="button" class="lnk" id="aback" hidden>Voltar para entrar</button>
   </form>
 </div>
+<div class="auth" id="banned" hidden><div class="af bscreen"><span class="halo" id="banico"></span><h1>Sua conta foi banida</h1><p class="hint" id="banmsg"></p><button class="btn" id="banout">Sair</button></div></div>
 <div class="mo" id="mo" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -461,6 +474,8 @@ const I={
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+ ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
  zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
  head:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
@@ -543,7 +558,8 @@ const HOT=['Máquina do Tempo','Envolver','Blinding Lights','Negro Drama','Galop
 
 // ---------- Estado ----------
 const S={demo:true,sb:null,user:null,view:'explorar',navv:'explorar',mine:[],pub:[],rank:[],q:'',res:null,offline:false,open:null,simWarned:false};
-const MEM={pl:[],sc:[]};
+const MEM={pl:[],sc:[],ban:[]};
+S.admin=false;S.banned=new Set();S.banList=[];
 function seedDemo(){
  const now=new Date().toISOString();
  const mk=(user_id,dono_nome,nome,publica,list)=>({id:uid(),user_id,dono_nome,nome,publica,created_at:now,musicas:list.map(byT)});
@@ -581,6 +597,14 @@ const DB={
  async remove(id){if(S.demo){MEM.pl=MEM.pl.filter(p=>p.id!==id);return;}await q(S.sb.from('playlists').delete().eq('id',id));},
  async score(tipo,minutos,pontos){const row={nome_usuario:S.user.nome,avatar_url:S.user.avatar||'',tipo,minutos,pontos};
   if(S.demo){MEM.sc.push(Object.assign({user_id:S.user.id},row));return;}await q(S.sb.from('pontuacoes').insert(row));},
+ async isAdmin(){if(S.demo)return true;const {data}=await S.sb.from('admins').select('user_id').eq('user_id',S.user.id).maybeSingle();return !!data;},
+ async bans(){if(S.demo)return MEM.ban.slice();return q(S.sb.from('banidos').select('*').order('created_at',{ascending:false}));},
+ async ban(user_id,nome_usuario,motivo){const row={user_id,nome_usuario,motivo};
+  if(S.demo){const r=Object.assign({created_at:new Date().toISOString()},row);MEM.ban.unshift(r);return r;}
+  return q(S.sb.from('banidos').insert(row).select().single());},
+ async unban(user_id){if(S.demo){MEM.ban=MEM.ban.filter(b=>b.user_id!==user_id);return;}await q(S.sb.from('banidos').delete().eq('user_id',user_id));},
+ async allPublic(){if(S.demo)return MEM.pl.filter(p=>p.publica);return (await q(S.sb.from('playlists').select('*').eq('publica',true).order('created_at',{ascending:false}).limit(200))).map(fixPl);},
+ async players(){let rows;if(S.demo)rows=MEM.sc;else rows=await q(S.sb.from('pontuacoes').select('user_id,nome_usuario,avatar_url,tipo,minutos,pontos').limit(20000));return aggregate(rows);},
  async rank(){let rows;if(S.demo)rows=MEM.sc;else{const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);
   rows=await q(S.sb.from('pontuacoes').select('user_id,nome_usuario,avatar_url,tipo,minutos,pontos').gte('created_at',ini.toISOString()).limit(10000));}
   return aggregate(rows);}
@@ -737,6 +761,7 @@ $('#ytx').append(ic('x'));$('#snew').append(ic('plus'));$('#fclose').append(ic('
 $('#fadd').append(ic('plus'));$('#padd').append(ic('plus'));
 $$('[data-a=prev]').forEach(b=>b.append(ic('prev')));$$('[data-a=next]').forEach(b=>b.append(ic('next')));
 $('#snew').addEventListener('click',newPl);
+$('#banico').append(ic('ban'));$('#banout').addEventListener('click',async()=>{$('#banned').hidden=true;await logout();});
 function go(v){if(G.active&&v!=='jogar')abortGame();S.view=v;S.navv=v==='pl'?(S.open&&S.open.own?'lib':'explorar'):v;$('#full').hidden=true;render(true);window.scrollTo({top:0});}
 function render(anim){
  if(!S.user)return;
@@ -841,7 +866,13 @@ const VIEWS={
      }catch(ex){err.textContent=trad(ex);}finally{ok.disabled=false;}}},
     h('label',null,'Senha atual',atual),h('label',null,'Nova senha',nova),h('label',null,'Confirmar nova senha',conf),err,ok),
    h('button',{class:'lnk',onclick:()=>{logoutTo('reset');}},'Esqueci minha senha atual')));
+  if(S.admin)m.append(h('section',{class:'psec'},h('h2',null,'Comandos de dono'),h('p',{class:'hint'},'Só a sua conta tem acesso. Banir jogadores e remover playlists públicas.'),h('button',{class:'btn pri',style:'justify-self:start',onclick:()=>go('admin')},ic('shield'),'Abrir painel do dono')));
   m.append(h('section',{class:'psec'},h('h2',null,'Conta'),h('p',{class:'hint'},'Você entra no BeatRank com o e-mail '+(S.user.email||'')+'.'),h('button',{class:'btn dan',style:'justify-self:start',onclick:logout},ic('out'),'Sair da conta')));
+ },
+ admin(m){
+  if(!S.admin){go('explorar');return;}
+  m.append(h('h1',{class:'pt'},'Painel do dono'),h('p',{class:'sub'},'Só a sua conta vê esta página. Banir esconde o jogador do ranking e das playlists públicas e bloqueia a conta dele no site.'));
+  m.append(h('div',{id:'adm'}));loadAdmin();
  },
  ranking(m){
   const now=new Date();const fim=new Date(now.getFullYear(),now.getMonth()+1,1);const dias=Math.ceil((fim-now)/864e5);
@@ -980,6 +1011,61 @@ function newPasswordModal(){
    h('label',null,'Nova senha',nova),h('label',null,'Confirmar nova senha',conf),err,ok));
 }
 
+// ---------- Painel do dono ----------
+const A={players:null,pls:[],q:''};
+async function loadAdmin(){
+ const box=$('#adm');if(!box)return;box.replaceChildren(h('div',{class:'list'},Array.from({length:5},()=>h('div',{class:'sk'}))));
+ try{const [pl,bl,pp]=await Promise.all([DB.players(),DB.bans(),DB.allPublic()]);A.players=pl;S.banList=bl;S.banned=new Set(bl.map(x=>x.user_id));A.pls=pp;}
+ catch(e){toast('Não foi possível carregar o painel. Confira se o SQL do painel foi executado.','bad');A.players=[];}
+ paintAdmin();
+}
+function paintAdmin(){
+ const box=$('#adm');if(!box)return;box.replaceChildren();
+ const inp=h('input',{type:'search',placeholder:'Procurar jogador pelo nome…','aria-label':'Procurar jogador',value:A.q,oninput:e=>{A.q=e.target.value;paintPlayers();}});
+ const list=h('div',{class:'adm',id:'admp'});
+ box.append(h('section',{class:'psec',style:'margin-top:0'},h('h2',null,'Jogadores'),h('div',{class:'sfield'},ic('search'),inp),list));
+ const bl=h('div',{class:'adm'});
+ if(!S.banList.length)bl.append(h('p',{class:'hint'},'Ninguém banido. Tudo tranquilo por aqui. 😎'));
+ for(const b of S.banList)bl.append(h('div',{class:'ar'},av(b.nome_usuario),h('div',{class:'tt'},h('b',null,b.nome_usuario||'jogador'),h('small',null,(b.motivo?'Motivo: '+b.motivo+' · ':'')+'desde '+new Date(b.created_at).toLocaleDateString('pt-BR'))),
+  h('button',{class:'btn sm',onclick:e=>unbanUser(b,e.currentTarget)},'Desbanir')));
+ box.append(h('section',{class:'psec'},h('h2',null,'Banidos ('+S.banList.length+')'),bl));
+ const pl=h('div',{class:'adm'});
+ if(!A.pls.length)pl.append(h('p',{class:'hint'},'Nenhuma playlist publicada.'));
+ for(const p of A.pls)pl.append(h('div',{class:'ar'},plCover(p),h('div',{class:'tt'},h('b',null,p.nome),h('small',null,'por '+(p.dono_nome||'alguém')+' · '+nMus(p.musicas.length))),
+  h('button',{class:'btn sm dan',onclick:()=>adminDelPl(p)},ic('trash'),'Remover')));
+ box.append(h('section',{class:'psec'},h('h2',null,'Playlists públicas ('+A.pls.length+')'),pl));
+ paintPlayers();
+}
+function paintPlayers(){
+ const box=$('#admp');if(!box)return;box.replaceChildren();
+ const n=norm(A.q);const list=(A.players||[]).filter(p=>!S.banned.has(p.id)&&(!n||norm(p.nome).includes(n)));
+ if(!list.length){box.append(h('p',{class:'hint'},n?'Nenhum jogador com esse nome.':'Ainda não há jogadores com pontos.'));return;}
+ for(const p of list.slice(0,100)){const me=p.id===S.user.id;
+  box.append(h('div',{class:'ar'},av(p.nome,p.avatar),h('div',{class:'tt'},h('b',null,p.nome,me?h('span',{class:'tag dono'},'dono'):null),h('small',null,fmtN(p.total)+' pontos no total · '+fmtN(p.min)+' min ouvidos')),
+   me?h('span'):h('button',{class:'btn sm dan',onclick:()=>banUser(p)},ic('ban'),'Banir')));}
+}
+function banUser(p){
+ const mot=h('input',{type:'text',maxlength:'200',placeholder:'Ex.: nome ofensivo, trapaça no ranking…','aria-label':'Motivo do banimento'});
+ const ok=h('button',{class:'btn pri',type:'submit'},ic('ban'),'Banir');
+ openModal(h('h3',null,'Banir '+p.nome+'?'),h('p',{class:'hint'},'A pessoa some do ranking e das playlists públicas e não consegue mais usar o site. Dá para desfazer depois.'),
+  h('form',{style:'display:grid;gap:12px',onsubmit:async e=>{e.preventDefault();ok.disabled=true;
+   try{const r=await DB.ban(p.id,p.nome,mot.value.trim());S.banList.unshift(r);S.banned.add(p.id);
+    if(Array.isArray(S.rank))S.rank=S.rank.filter(x=>x.id!==p.id);S.pub=S.pub.filter(x=>x.user_id!==p.id);
+    closeModal();refreshMe();toast(p.nome+' foi banido.');paintAdmin();}
+   catch(ex){ok.disabled=false;toast('Não foi possível banir. Só a conta do dono pode fazer isso.','bad');}}},
+   h('label',null,'Motivo (opcional)',mot),h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',type:'button',onclick:closeModal},'Cancelar'),ok)));
+}
+async function unbanUser(b,btn){
+ btn.disabled=true;
+ try{await DB.unban(b.user_id);S.banList=S.banList.filter(x=>x.user_id!==b.user_id);S.banned.delete(b.user_id);
+  const [r,pu]=await Promise.all([DB.rank(),DB.pub()]);S.rank=r.filter(x=>!S.banned.has(x.id));S.pub=pu.filter(x=>!S.banned.has(x.user_id));
+  refreshMe();toast((b.nome_usuario||'Jogador')+' foi desbanido.');paintAdmin();}
+ catch(e){btn.disabled=false;toast('Não foi possível desbanir.','bad');}
+}
+function adminDelPl(p){confirmBox('Remover playlist?','“'+p.nome+'” de '+(p.dono_nome||'alguém')+' será apagada para sempre.','Remover',async()=>{
+ try{await DB.remove(p.id);A.pls=A.pls.filter(x=>x.id!==p.id);S.pub=S.pub.filter(x=>x.id!==p.id);S.mine=S.mine.filter(x=>x.id!==p.id);toast('Playlist removida.');paintAdmin();renderSide();}
+ catch(e){toast('Não foi possível remover.','bad');}});}
+
 // ---------- Ranking ----------
 async function loadRank(){S.rank='loading';paintRank();try{S.rank=await DB.rank();}catch(e){S.rank=[];toast('Não foi possível carregar o ranking.','bad');}refreshMe();paintRank();}
 function paintRank(){
@@ -1112,15 +1198,20 @@ $('#af').addEventListener('submit',async e=>{
 function setUser(u){const md=u.user_metadata||{};S.user={id:u.id,email:u.email,avatar:md.avatar_url||'',nome:md.nome_usuario||String(u.email||'jogador').split('@')[0]};}
 function showAuth(mode){setMode(mode||'in');$('#auth').hidden=false;$('#asenha').value='';if(S.user&&S.user.email)$('#aemail').value=S.user.email;setTimeout(()=>$('#aemail').focus(),50);}
 async function logoutTo(mode){const em=S.user&&S.user.email;await logout();if(em)$('#aemail').value=em;setMode(mode);}
-async function logout(){stopAll();P.queue=[];P.i=-1;document.body.classList.remove('hp');$('#full').hidden=true;abortGame();
+async function logout(){S.admin=false;$('#navadm').hidden=true;stopAll();P.queue=[];P.i=-1;document.body.classList.remove('hp');$('#full').hidden=true;abortGame();
  if(S.demo){S.user=null;showAuth();return;}await S.sb.auth.signOut();S.user=null;showAuth();}
 
 function splash(t){$('#main').replaceChildren(h('div',{class:'splash'},h('span',{class:'eqm'},h('i'),h('i'),h('i'),h('i'),h('i')),h('p',null,t||'Carregando o BeatRank…')));}
 async function afterLogin(){
  $('#auth').hidden=true;S.view='explorar';S.navv='explorar';S.res=null;S.q='';
  splash();
- try{const [a,b,c]=await Promise.all([DB.mine(),DB.pub(),DB.rank()]);S.mine=a;S.pub=b;S.rank=c;}
+ try{const [a,b,c,d,adm]=await Promise.all([DB.mine(),DB.pub(),DB.rank(),DB.bans().catch(()=>[]),DB.isAdmin().catch(()=>false)]);
+  S.banList=d;S.banned=new Set(d.map(x=>x.user_id));S.admin=adm;
+  S.mine=a;S.pub=b.filter(p=>!S.banned.has(p.user_id));S.rank=c.filter(r=>!S.banned.has(r.id));}
  catch(e){toast('Não foi possível carregar seus dados. Verifique a conexão.','bad');}
+ const meBan=S.banList.find(x=>x.user_id===S.user.id);
+ if(meBan&&!S.admin){$('#banmsg').textContent=meBan.motivo?'Motivo: '+meBan.motivo:'O dono do BeatRank bloqueou esta conta.';$('#banned').hidden=false;$('#main').replaceChildren();return;}
+ $('#navadm').hidden=!S.admin;
  refreshMe();render(true);
  if(S.recovery){S.recovery=false;newPasswordModal();}
 }
