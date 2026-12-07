@@ -53,6 +53,9 @@ input:not([type=range]):focus-visible{outline:none;border-color:#e879f9aa!import
 .nav button:hover .ic{transform:scale(1.12)}
 .nav button[aria-current=page]{background:var(--s3);color:var(--ink)}
 .nav button[aria-current=page] .ic{color:var(--pk)}
+.meb{width:38px;height:38px;border-radius:50%;border:0;padding:0;background:none;display:grid;place-items:center;transition:transform .2s var(--ease),box-shadow .2s}
+.meb:hover{transform:scale(1.06);box-shadow:0 0 0 2px #e879f9aa}
+.meb .av{width:36px;height:36px;font-size:13px}
 .nav .pill{margin-left:auto;font-size:11px;font-weight:800;color:#fff;background:var(--g);border-radius:99px;padding:2px 7px}
 .sideh{display:flex;align-items:center;justify-content:space-between;margin:22px 12px 6px;color:var(--dim);font-size:13px;font-weight:700}
 .sideh .ib{width:32px;height:32px}
@@ -85,6 +88,7 @@ button.tp{cursor:pointer}
  .wrap{padding-left:0}
  .top .logo{display:flex}
  .tp .lbl{display:none}
+ #tmin{display:none}
  .main{padding-top:14px}
  .demo2{display:block;margin:0;text-align:center;font-size:13px;color:#fdba74;background:#fb923c14;border-bottom:1px solid #fb923c33;padding:6px 12px}
 }
@@ -97,6 +101,7 @@ button.tp{cursor:pointer}
     <button data-v="lib" data-i="lib"><span>Biblioteca</span></button>
     <button data-v="jogar" data-i="game"><span>Jogar</span><b class="pill">+pts</b></button>
     <button data-v="ranking" data-i="trophy"><span>Ranking</span></button>
+    <button data-v="perfil" data-i="user" class="dsk"><span>Perfil</span></button>
   </nav>
   <div class="sideh"><span>Suas playlists</span><button class="ib" id="snew" aria-label="Criar playlist" title="Criar playlist"></button></div>
   <div class="spl" id="spl"></div>
@@ -109,7 +114,7 @@ button.tp{cursor:pointer}
     <div class="chipz">
       <button class="tp" id="tmin" data-go="ranking" title="Minutos ouvidos neste mês"></button>
       <button class="tp br" id="tpts" data-go="ranking" title="Seus pontos e posição no ranking do mês"></button>
-      <button class="ib" id="out" aria-label="Sair" title="Sair"></button>
+      <button class="meb" id="meb" data-go="perfil" aria-label="Seu perfil" title="Seu perfil"></button>
     </div>
   </header>
   <main id="main" class="main" tabindex="-1"></main>
@@ -128,7 +133,7 @@ button.tp{cursor:pointer}
 .btn:hover:not(:disabled){background:var(--s3)}
 .btn:active:not(:disabled){transform:scale(.96)}
 .btn.pri{border:0;background:var(--g);color:#fff;box-shadow:0 10px 26px -12px #ec4899}
-.btn.pri:hover:not(:disabled){filter:brightness(1.1);box-shadow:0 12px 30px -10px #ec4899}
+.btn.pri:hover:not(:disabled){background:var(--g);filter:brightness(1.1);box-shadow:0 12px 30px -10px #ec4899}
 .btn.wh{border:0;background:#fff;color:#09090b}
 .btn.wh:hover:not(:disabled){background:#f4f4f5}
 .btn.dan{border-color:#fb718540;color:#fda4af}
@@ -251,7 +256,29 @@ body.paused .eqm i{animation-play-state:paused}
 .pod .pos{font-size:22px;font-weight:800}
 .pod .pts{font-size:18px;font-weight:800;white-space:nowrap}
 .pod small{color:var(--mut);font-size:13px}
-.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:14px}
+.av{position:relative;overflow:hidden;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:14px}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.prof{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding:clamp(20px,3vw,32px);border-radius:28px;background:var(--s1);border:1px solid var(--line);max-width:900px;animation:fade .35s ease-out both}
+.avbig{position:relative;width:132px;height:132px}
+.avbig .av{width:132px;height:132px;font-size:42px;box-shadow:0 0 0 4px #09090b,0 0 0 6px #ec4899,0 24px 50px -20px #ec4899}
+.avbig label{position:absolute;right:2px;bottom:2px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px #000;transition:transform .2s var(--ease)}
+.avbig label:hover{transform:scale(1.08)}
+.avbig label .ic{width:20px;height:20px}
+.avbig.busy .av{opacity:.5}
+.prof h1{font-size:clamp(26px,4vw,38px);margin-bottom:4px;overflow-wrap:anywhere}
+.prof .em{color:var(--mut);margin-bottom:16px;overflow-wrap:anywhere}
+.pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:900px;margin:16px 0}
+.pstats div{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.pstats b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.pstats span{font-size:13px;color:var(--mut)}
+.psec{max-width:900px;background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,28px);display:grid;gap:14px;margin-top:16px;animation:fade .35s ease-out both}
+.psec h2{font-size:20px}
+.psec form{display:grid;gap:12px;max-width:440px}
+.hint{font-size:14px;color:var(--mut)}
+.lnk{border:0;background:none;padding:0;color:#f0abfc;font-weight:700;font-size:14px;justify-self:start;text-decoration:underline;text-underline-offset:3px}
+.lnk:hover{color:#fff}
+@media(max-width:760px){.dsk{display:none!important}}
+@media(max-width:600px){.prof{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.prof .row{justify-content:center}.pstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .p1 .av{width:60px;height:60px;font-size:19px;box-shadow:0 0 0 3px #09090b,0 0 0 5px #ec4899}
 .rk{display:grid;gap:6px;max-width:760px;margin-top:18px}
 .rr{display:grid;grid-template-columns:34px 42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:var(--s1);transition:background .2s;animation:fade .35s ease-out both}
@@ -381,9 +408,12 @@ body.hp .pb{transform:none}
     <div class="tabs" id="atabs"><button type="button" data-m="in" aria-pressed="true">Entrar</button><button type="button" data-m="up" aria-pressed="false">Criar conta</button></div>
     <label id="lnome" hidden>Nome de usuário<input type="text" id="anome" maxlength="20" autocomplete="nickname" placeholder="ex.: gabriel.beats"></label>
     <label>E-mail<input type="email" id="aemail" autocomplete="email" placeholder="voce@email.com"></label>
-    <label>Senha<input type="password" id="asenha" autocomplete="current-password" placeholder="mínimo 6 caracteres"></label>
+    <label id="lsenha">Senha<input type="password" id="asenha" autocomplete="current-password" placeholder="mínimo 6 caracteres"></label>
+    <button type="button" class="lnk" id="aforgot">Esqueci minha senha</button>
+    <p class="hint" id="ahint" hidden>Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
     <p class="err" id="aerr" role="alert"></p>
     <button class="btn pri" id="asub" type="submit">Entrar</button>
+    <button type="button" class="lnk" id="aback" hidden>Voltar para entrar</button>
   </form>
 </div>
 <div class="mo" id="mo" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
@@ -399,6 +429,8 @@ const SUPABASE_KEY = "sb_publishable_GAJjcAsKAL_XrTK0Qv0bCw_UOikhJMr"; // publis
 // Chave da YouTube Data API v3 (para tocar músicas inteiras). Vazia = toca a prévia de 30 s.
 const YOUTUBE_API_KEY = "AIzaSyAAaaHnGmwIz1HtSzujQZ_cDhlhniA6Xfo";
 // =================================================
+const RECOVERY_LINK=/type=recovery/.test(location.hash+location.search);
+const LINK_ERROR=/error_code=([a-z_]+)/.exec(location.hash+location.search);
 
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
@@ -427,6 +459,9 @@ const I={
  back:'<path d="M15 5l-7 7 7 7"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
  zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
  head:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
  vol:'<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
@@ -464,7 +499,10 @@ function cover(t){
  if(t.capa){const img=h('img',{src:t.capa,alt:'',loading:'lazy'});img.onerror=()=>img.remove();el.append(img);}
  return el;
 }
-function av(nome){const p=PAL[hash(nome)%PAL.length];return h('span',{class:'av',style:`background:linear-gradient(135deg,${p[0]},${p[1]})`},String(nome||'?').replace(/[^a-z0-9]/gi,'').slice(0,2).toUpperCase()||'?');}
+function av(nome,url){const p=PAL[hash(nome)%PAL.length];
+ const el=h('span',{class:'av',style:`background:linear-gradient(135deg,${p[0]},${p[1]})`},String(nome||'?').replace(/[^a-z0-9]/gi,'').slice(0,2).toUpperCase()||'?');
+ if(url&&/^(https:|blob:)/.test(url)){const img=h('img',{src:url,alt:''});img.onerror=()=>img.remove();el.append(img);}
+ return el;}
 function plCover(pl){
  const m=pl.musicas||[];
  if(m.length>=4)return h('div',{class:'pc'},m.slice(0,4).map(t=>cover(t)));
@@ -529,7 +567,7 @@ const fixPl=p=>Object.assign(p,{musicas:Array.isArray(p.musicas)?p.musicas:[]});
 function aggregate(rows){
  const m=new Map();
  for(const r of rows){let e=m.get(r.user_id);if(!e){e={id:r.user_id,nome:r.nome_usuario||'jogador',min:0,jogo:0,total:0};m.set(r.user_id,e);}
-  if(r.nome_usuario)e.nome=r.nome_usuario;if(r.tipo==='escuta')e.min+=r.minutos||0;else e.jogo+=r.pontos||0;e.total+=r.pontos||0;}
+  if(r.nome_usuario)e.nome=r.nome_usuario;if(r.avatar_url)e.avatar=r.avatar_url;if(r.tipo==='escuta')e.min+=r.minutos||0;else e.jogo+=r.pontos||0;e.total+=r.pontos||0;}
  return [...m.values()].sort((a,b)=>b.total-a.total);
 }
 const DB={
@@ -541,16 +579,17 @@ const DB={
  async update(id,patch){if(S.demo){const r=MEM.pl.find(p=>p.id===id);Object.assign(r,patch);return r;}
   return fixPl(await q(S.sb.from('playlists').update(patch).eq('id',id).select().single()));},
  async remove(id){if(S.demo){MEM.pl=MEM.pl.filter(p=>p.id!==id);return;}await q(S.sb.from('playlists').delete().eq('id',id));},
- async score(tipo,minutos,pontos){const row={nome_usuario:S.user.nome,tipo,minutos,pontos};
+ async score(tipo,minutos,pontos){const row={nome_usuario:S.user.nome,avatar_url:S.user.avatar||'',tipo,minutos,pontos};
   if(S.demo){MEM.sc.push(Object.assign({user_id:S.user.id},row));return;}await q(S.sb.from('pontuacoes').insert(row));},
  async rank(){let rows;if(S.demo)rows=MEM.sc;else{const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);
-  rows=await q(S.sb.from('pontuacoes').select('user_id,nome_usuario,tipo,minutos,pontos').gte('created_at',ini.toISOString()).limit(10000));}
+  rows=await q(S.sb.from('pontuacoes').select('user_id,nome_usuario,avatar_url,tipo,minutos,pontos').gte('created_at',ini.toISOString()).limit(10000));}
   return aggregate(rows);}
 };
 function myRank(){const i=Array.isArray(S.rank)?S.rank.findIndex(r=>r.id===S.user.id):-1;const e=i>=0?S.rank[i]:{total:0,min:0,jogo:0};return Object.assign({},e,{pos:i>=0?i+1:0});}
 function refreshMe(){
  if(!S.user)return;const m=myRank();
  $('#tmin').replaceChildren(ic('head'),h('span',null,fmtN(m.min)),h('span',{class:'lbl',style:'color:var(--mut)'},'min no mês'));
+ $('#meb').replaceChildren(av(S.user.nome,S.user.avatar));
  $('#tpts').replaceChildren(ic('zap'),h('span',null,fmtN(m.total)),h('span',{class:'lbl'},'pts'),m.pos?h('small',null,'#'+m.pos):null);
 }
 function renderSide(){
@@ -563,7 +602,7 @@ async function addScore(tipo,minutos,pontos){
  try{await DB.score(tipo,minutos,pontos);}catch(e){if(!scoreErr){scoreErr=true;toast('Não foi possível salvar seus pontos. Verifique a conexão.','bad');}return;}
  if(!Array.isArray(S.rank))S.rank=[];
  let e=S.rank.find(r=>r.id===S.user.id);
- if(!e){e={id:S.user.id,nome:S.user.nome,min:0,jogo:0,total:0};S.rank.push(e);}
+ if(!e){e={id:S.user.id,nome:S.user.nome,avatar:S.user.avatar,min:0,jogo:0,total:0};S.rank.push(e);}
  if(tipo==='escuta')e.min+=minutos;else e.jogo+=pontos;e.total+=pontos;
  S.rank.sort((a,b)=>b.total-a.total);refreshMe();
  if(S.view==='explorar'&&tipo==='escuta'){const m=myRank();const st=$$('.stat b');if(st.length===3){st[0].textContent=fmtN(m.total);st[1].textContent=fmtN(m.min);st[2].textContent=fmtN(m.jogo);}}
@@ -694,7 +733,7 @@ setInterval(()=>{
 $$('.nav button').forEach(b=>{b.prepend(ic(b.dataset.i));b.addEventListener('click',()=>go(b.dataset.v));});
 $$('.lm').forEach(e=>e.innerHTML=SVG(I.logo));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-$('#out').append(ic('out'));$('#ytx').append(ic('x'));$('#snew').append(ic('plus'));$('#fclose').append(ic('chev'));
+$('#ytx').append(ic('x'));$('#snew').append(ic('plus'));$('#fclose').append(ic('chev'));
 $('#fadd').append(ic('plus'));$('#padd').append(ic('plus'));
 $$('[data-a=prev]').forEach(b=>b.append(ic('prev')));$$('[data-a=next]').forEach(b=>b.append(ic('next')));
 $('#snew').addEventListener('click',newPl);
@@ -775,6 +814,35 @@ const VIEWS={
    h('button',{class:'ib',onclick:()=>removeSong(pl,i),'aria-label':'Remover da playlist',title:'Remover'},ic('trash'))]:null}))));
  },
  jogar(m){m.append(h('h1',{class:'pt'},'Adivinhe a Batida'),h('p',{class:'sub'},'Ouça 10 segundos e descubra qual é a música. Quanto mais rápido, mais pontos.'));m.append(h('div',{id:'game'}));paintGame();},
+ perfil(m){
+  const me=myRank();
+  const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,id:'avfile',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)changeAvatar(f);}});
+  m.append(h('h1',{class:'pt'},'Seu perfil'));
+  m.append(h('section',{class:'prof'},
+   h('div',{class:'avbig',id:'avbig'},av(S.user.nome,S.user.avatar),h('label',{for:'avfile',title:'Trocar foto','aria-label':'Trocar foto de perfil'},ic('camera')),file),
+   h('div',null,h('h1',null,S.user.nome),h('p',{class:'em'},S.user.email||''),
+    h('div',{class:'row'},h('label',{class:'btn pri',for:'avfile',style:'cursor:pointer'},ic('camera'),S.user.avatar?'Trocar foto':'Adicionar foto'),
+     S.user.avatar?h('button',{class:'btn',onclick:removeAvatar},ic('trash'),'Remover foto'):null))));
+  m.append(h('div',{class:'pstats'},h('div',null,h('b',null,me.pos?me.pos+'º':'–'),h('span',null,'no ranking')),h('div',null,h('b',null,fmtN(me.total)),h('span',null,'pontos no mês')),h('div',null,h('b',null,fmtN(me.min)),h('span',null,'minutos ouvidos')),h('div',null,h('b',null,fmtN(me.jogo)),h('span',null,'pontos no jogo'))));
+  const atual=h('input',{type:'password',autocomplete:'current-password',placeholder:'Sua senha atual'});
+  const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 6 caracteres'});
+  const conf=h('input',{type:'password',autocomplete:'new-password',placeholder:'Repita a nova senha'});
+  const err=h('p',{class:'err',role:'alert'});const ok=h('button',{class:'btn pri',type:'submit',style:'justify-self:start'},ic('key'),'Salvar nova senha');
+  m.append(h('section',{class:'psec'},h('h2',null,'Alterar senha'),
+   h('form',{onsubmit:async e=>{e.preventDefault();err.className='err';err.textContent='';
+     if(!atual.value){err.textContent='Digite sua senha atual.';return;}
+     const msg=checkNew(nova.value,conf.value);if(msg){err.textContent=msg;return;}
+     if(nova.value===atual.value){err.textContent='A nova senha precisa ser diferente da atual.';return;}
+     ok.disabled=true;
+     try{
+      if(!S.demo){const r1=await S.sb.auth.signInWithPassword({email:S.user.email,password:atual.value});if(r1.error){err.textContent='Senha atual incorreta.';return;}
+       const r2=await S.sb.auth.updateUser({password:nova.value});if(r2.error){err.textContent=trad(r2.error);return;}}
+      atual.value=nova.value=conf.value='';err.className='err ok';err.textContent='Senha alterada com sucesso!';toast('Senha alterada com sucesso!');
+     }catch(ex){err.textContent=trad(ex);}finally{ok.disabled=false;}}},
+    h('label',null,'Senha atual',atual),h('label',null,'Nova senha',nova),h('label',null,'Confirmar nova senha',conf),err,ok),
+   h('button',{class:'lnk',onclick:()=>{logoutTo('reset');}},'Esqueci minha senha atual')));
+  m.append(h('section',{class:'psec'},h('h2',null,'Conta'),h('p',{class:'hint'},'Você entra no BeatRank com o e-mail '+(S.user.email||'')+'.'),h('button',{class:'btn dan',style:'justify-self:start',onclick:logout},ic('out'),'Sair da conta')));
+ },
  ranking(m){
   const now=new Date();const fim=new Date(now.getFullYear(),now.getMonth()+1,1);const dias=Math.ceil((fim-now)/864e5);
   m.append(h('div',{class:'row',style:'justify-content:space-between;align-items:flex-end;margin:8px 0 6px'},h('h1',{class:'pt',style:'margin:0'},'Ranking mundial'),h('button',{class:'btn',onclick:loadRank},ic('refresh'),'Atualizar')));
@@ -842,6 +910,50 @@ async function moveSong(pl,i,d){const a=pl.musicas.slice();[a[i],a[i+d]]=[a[i+d]
 async function removeSong(pl,i){const t=pl.musicas[i];
  try{const r=await DB.update(pl.id,{musicas:pl.musicas.filter((_,k)=>k!==i)});Object.assign(pl,r);toast('“'+t.titulo+'” removida.');render();}catch(e){toast('Não foi possível remover.','bad');}}
 
+// ---------- Foto de perfil ----------
+function squareJpeg(file,size){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const s=Math.min(img.naturalWidth,img.naturalHeight);
+  c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,size,size);URL.revokeObjectURL(url);
+  c.toBlob(b=>b?res(b):rej(new Error('imagem')),'image/jpeg',.88);};
+ img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('imagem'));};img.src=url;});}
+async function saveAvatar(url){
+ if(!S.demo){const r=await S.sb.auth.updateUser({data:{avatar_url:url}});if(r.error)throw r.error;
+  await S.sb.from('pontuacoes').update({avatar_url:url}).eq('user_id',S.user.id);}
+ else MEM.sc.forEach(r=>{if(r.user_id===S.user.id)r.avatar_url=url;});
+ S.user.avatar=url;if(Array.isArray(S.rank))S.rank.forEach(r=>{if(r.id===S.user.id)r.avatar=url;});
+ refreshMe();if(S.view==='perfil')render();
+}
+async function changeAvatar(f){
+ if(!/^image\/(png|jpe?g|webp)$/.test(f.type)){toast('Escolha uma imagem JPG, PNG ou WEBP.','bad');return;}
+ if(f.size>10*1024*1024){toast('A imagem é muito grande (máximo 10 MB).','bad');return;}
+ const box=$('#avbig');box&&box.classList.add('busy');
+ try{
+  const blob=await squareJpeg(f,320);let url;
+  if(S.demo)url=URL.createObjectURL(blob);
+  else{const path=S.user.id+'/avatar.jpg';
+   const up=await S.sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(up.error)throw up.error;
+   url=S.sb.storage.from('avatars').getPublicUrl(path).data.publicUrl+'?v='+Date.now();}
+  await saveAvatar(url);toast('Foto de perfil atualizada!');
+ }catch(e){toast('Não foi possível trocar a foto. Tente outra imagem.','bad');}
+ finally{box&&box.classList.remove('busy');}
+}
+function removeAvatar(){confirmBox('Remover foto?','Seu perfil volta a mostrar as suas iniciais.','Remover',async()=>{
+ try{if(!S.demo)await S.sb.storage.from('avatars').remove([S.user.id+'/avatar.jpg']);await saveAvatar('');toast('Foto removida.');}
+ catch(e){toast('Não foi possível remover a foto.','bad');}});}
+
+// ---------- Senha ----------
+function checkNew(a,b){if(a.length<6)return 'A nova senha precisa ter pelo menos 6 caracteres.';if(a!==b)return 'As duas senhas não são iguais.';return '';}
+function newPasswordModal(){
+ const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 6 caracteres'});
+ const conf=h('input',{type:'password',autocomplete:'new-password',placeholder:'Repita a nova senha'});
+ const err=h('p',{class:'err',role:'alert'});const ok=h('button',{class:'btn pri',type:'submit'},'Salvar nova senha');
+ openModal(h('h3',null,'Crie sua nova senha'),h('p',{class:'hint'},'Você abriu o link de recuperação. Escolha uma senha nova para a sua conta.'),
+  h('form',{style:'display:grid;gap:12px',onsubmit:async e=>{e.preventDefault();err.textContent='';const msg=checkNew(nova.value,conf.value);if(msg){err.textContent=msg;return;}
+   ok.disabled=true;try{const r=await S.sb.auth.updateUser({password:nova.value});if(r.error){err.textContent=trad(r.error);return;}closeModal();toast('Senha nova salva! Use ela no próximo login.');}
+   catch(ex){err.textContent=trad(ex);}finally{ok.disabled=false;}}},
+   h('label',null,'Nova senha',nova),h('label',null,'Confirmar nova senha',conf),err,ok));
+}
+
 // ---------- Ranking ----------
 async function loadRank(){S.rank='loading';paintRank();try{S.rank=await DB.rank();}catch(e){S.rank=[];toast('Não foi possível carregar o ranking.','bad');}refreshMe();paintRank();}
 function paintRank(){
@@ -849,8 +961,8 @@ function paintRank(){
  if(S.rank==='loading'){box.append(h('div',{class:'list'},Array.from({length:6},()=>h('div',{class:'sk'}))));return;}
  if(!S.rank.length){box.append(emptyBox('trophy','Ninguém pontuou este mês ainda','Ouça músicas ou jogue o minigame e seja o primeiro do ranking!',h('button',{class:'btn pri',onclick:()=>go('jogar')},ic('game'),'Jogar agora')));return;}
  const top=S.rank.slice(0,3);
- box.append(h('div',{class:'pod'},top.map((r,i)=>h('div',{class:'p p'+(i+1)},h('span',{class:'pos'},(i+1)+'º'),av(r.nome),h('b',null,r.nome),h('span',{class:'pts'},fmtN(r.total)+' pts'),h('small',null,fmtN(r.min)+' min · '+fmtN(r.jogo)+' no jogo')))));
- const row=(r,i)=>{const el=h('div',{class:'rr'+(r.id===S.user.id?' me':'')},h('span',{class:'n'},i+1),av(r.nome),h('div',{class:'tt'},h('b',null,r.nome+(r.id===S.user.id?' (você)':'')),h('small',null,fmtN(r.min)+' min ouvidos · '+fmtN(r.jogo)+' pts no jogo')),h('div',{class:'tot'},fmtN(r.total),h('small',null,'pontos')));el.style.animationDelay=Math.min(i,15)*25+'ms';return el;};
+ box.append(h('div',{class:'pod'},top.map((r,i)=>h('div',{class:'p p'+(i+1)},h('span',{class:'pos'},(i+1)+'º'),av(r.nome,r.avatar),h('b',null,r.nome),h('span',{class:'pts'},fmtN(r.total)+' pts'),h('small',null,fmtN(r.min)+' min · '+fmtN(r.jogo)+' no jogo')))));
+ const row=(r,i)=>{const el=h('div',{class:'rr'+(r.id===S.user.id?' me':'')},h('span',{class:'n'},i+1),av(r.nome,r.avatar),h('div',{class:'tt'},h('b',null,r.nome+(r.id===S.user.id?' (você)':'')),h('small',null,fmtN(r.min)+' min ouvidos · '+fmtN(r.jogo)+' pts no jogo')),h('div',{class:'tot'},fmtN(r.total),h('small',null,'pontos')));el.style.animationDelay=Math.min(i,15)*25+'ms';return el;};
  const list=S.rank.slice(3,50).map((r,k)=>row(r,k+3));
  const me=S.rank.findIndex(r=>r.id===S.user.id);
  if(me>=50)list.push(row(S.rank[me],me));
@@ -923,11 +1035,21 @@ function paintGame(){
 
 // ---------- Login ----------
 let amode='in';
-$$('#atabs button').forEach(b=>b.addEventListener('click',()=>{amode=b.dataset.m;
- $$('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#atabs').classList.toggle('up',amode==='up');
- $('#lnome').hidden=amode!=='up';$('#asub').textContent=amode==='up'?'Criar conta':'Entrar';
- $('#asenha').setAttribute('autocomplete',amode==='up'?'new-password':'current-password');$('#aerr').textContent='';}));
-function trad(e){const m=String(e&&e.message||'').toLowerCase();
+function setMode(m){amode=m;
+ $$('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.m===m)));$('#atabs').classList.toggle('up',m==='up');
+ $('#atabs').hidden=m==='reset';$('#lnome').hidden=m!=='up';$('#lsenha').hidden=m==='reset';$('#aforgot').hidden=m!=='in';
+ $('#ahint').hidden=m!=='reset';$('#aback').hidden=m!=='reset';
+ $('#asub').textContent=m==='up'?'Criar conta':m==='reset'?'Enviar link para meu e-mail':'Entrar';
+ $('#asenha').setAttribute('autocomplete',m==='up'?'new-password':'current-password');$('#aerr').className='err';$('#aerr').textContent='';}
+$$('#atabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+$('#aforgot').addEventListener('click',()=>{setMode('reset');$('#aemail').focus();});
+$('#aback').addEventListener('click',()=>setMode('in'));
+function trad(e){const m=String(e&&e.message||'').toLowerCase()+' '+String(e&&e.code||'').toLowerCase();
+ if(m.includes('not authorized')||m.includes('not_authorized'))return 'O envio de e-mails do BeatRank ainda está em modo de teste e não consegue mandar para esse endereço.';
+ if(m.includes('email rate limit')||m.includes('over_email_send_rate_limit'))return 'Limite de e-mails atingido. Tente de novo daqui a 1 hora.';
+ if(m.includes('different from the old')||m.includes('same_password'))return 'A nova senha precisa ser diferente da atual.';
+ if(m.includes('weak')||m.includes('weak_password'))return 'Essa senha é fraca demais. Use letras e números.';
+ if(m.includes('reauthentication'))return 'Por segurança, saia e entre de novo antes de trocar a senha.';
  if(m.includes('invalid login'))return 'E-mail ou senha incorretos.';
  if(m.includes('already registered')||m.includes('already been registered')||m.includes('already exists'))return 'Este e-mail já está cadastrado. Tente entrar.';
  if(m.includes('at least 6')||m.includes('password should'))return 'A senha precisa ter pelo menos 6 caracteres.';
@@ -939,6 +1061,14 @@ function trad(e){const m=String(e&&e.message||'').toLowerCase();
 $('#af').addEventListener('submit',async e=>{
  e.preventDefault();const err=$('#aerr');err.className='err';err.textContent='';
  const email=$('#aemail').value.trim(),senha=$('#asenha').value,nome=$('#anome').value.trim();
+ if(amode==='reset'){
+  if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Digite um e-mail válido.';return;}
+  const b=$('#asub');b.disabled=true;
+  try{if(!S.demo){const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error){err.textContent=trad(error);return;}}
+   err.className='err ok';err.textContent='Pronto! Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira também o spam.';}
+  catch(ex){err.textContent=trad(ex);}finally{b.disabled=false;}
+  return;
+ }
  if(amode==='up'&&(nome.length<3||!/^[\w.\-]+$/.test(nome))){err.textContent='Escolha um nome de usuário com 3 a 20 letras, números, ponto ou _.';return;}
  if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Digite um e-mail válido.';return;}
  if(senha.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return;}
@@ -953,11 +1083,12 @@ $('#af').addEventListener('submit',async e=>{
   await afterLogin();
  }catch(ex){err.textContent=trad(ex);}finally{b.disabled=false;}
 });
-function setUser(u){const md=u.user_metadata||{};S.user={id:u.id,email:u.email,nome:md.nome_usuario||String(u.email||'jogador').split('@')[0]};}
-function showAuth(){$('#auth').hidden=false;$('#asenha').value='';setTimeout(()=>$('#aemail').focus(),50);}
+function setUser(u){const md=u.user_metadata||{};S.user={id:u.id,email:u.email,avatar:md.avatar_url||'',nome:md.nome_usuario||String(u.email||'jogador').split('@')[0]};}
+function showAuth(mode){setMode(mode||'in');$('#auth').hidden=false;$('#asenha').value='';if(S.user&&S.user.email)$('#aemail').value=S.user.email;setTimeout(()=>$('#aemail').focus(),50);}
+async function logoutTo(mode){const em=S.user&&S.user.email;await logout();if(em)$('#aemail').value=em;setMode(mode);}
 async function logout(){stopAll();P.queue=[];P.i=-1;document.body.classList.remove('hp');$('#full').hidden=true;abortGame();
  if(S.demo){S.user=null;showAuth();return;}await S.sb.auth.signOut();S.user=null;showAuth();}
-$('#out').addEventListener('click',logout);
+
 function splash(t){$('#main').replaceChildren(h('div',{class:'splash'},h('span',{class:'eqm'},h('i'),h('i'),h('i'),h('i'),h('i')),h('p',null,t||'Carregando o BeatRank…')));}
 async function afterLogin(){
  $('#auth').hidden=true;S.view='explorar';S.navv='explorar';S.res=null;S.q='';
@@ -965,18 +1096,24 @@ async function afterLogin(){
  try{const [a,b,c]=await Promise.all([DB.mine(),DB.pub(),DB.rank()]);S.mine=a;S.pub=b;S.rank=c;}
  catch(e){toast('Não foi possível carregar seus dados. Verifique a conexão.','bad');}
  refreshMe();render(true);
+ if(S.recovery){S.recovery=false;newPasswordModal();}
 }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
 async function init(){
  splash();setVol(80);btnState();
  let ok=false;
  if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){
-  try{S.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {error}=await withTimeout(S.sb.from('pontuacoes').select('id').limit(1),8000);if(!error)ok=true;}catch(e){}
+  try{S.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+   S.recovery=RECOVERY_LINK;
+   S.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;if(S.user&&$('#auth').hidden){S.recovery=false;newPasswordModal();}}
+    if(ev==='SIGNED_OUT'&&S.user){S.user=null;showAuth();}});
+   const {error}=await withTimeout(S.sb.from('pontuacoes').select('id').limit(1),8000);if(!error)ok=true;}catch(e){}
  }
  S.demo=!ok;$('#demo').hidden=!S.demo;$('#demo2').hidden=!S.demo;
  if(S.demo){seedDemo();S.user={id:'me',email:'demo@beatrank.app',nome:'gabriel_demo'};await afterLogin();return;}
- S.sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&S.user){S.user=null;showAuth();}});
  const {data}=await S.sb.auth.getSession();
+ if(LINK_ERROR||RECOVERY_LINK)history.replaceState(null,'',location.pathname);
+ if(LINK_ERROR&&!data.session){showAuth(LINK_ERROR[1].includes('expired')?'reset':'in');$('#aerr').textContent=LINK_ERROR[1].includes('expired')?'Esse link expirou ou já foi usado. Peça um novo abaixo.':'Não foi possível abrir esse link. Tente de novo.';return;}
  if(data.session){setUser(data.session.user);await afterLogin();}else showAuth();
 }
 init();
