@@ -509,7 +509,7 @@ const copyT=t=>({titulo:String(t.titulo||'').slice(0,200),artista:String(t.artis
 const hash=s=>{let x=0;for(const c of String(s))x=(x*31+c.charCodeAt(0))|0;return Math.abs(x);};
 const PAL=[['#8b5cf6','#ec4899'],['#ec4899','#fb923c'],['#fb923c','#facc15'],['#6366f1','#22d3ee'],['#14b8a6','#8b5cf6'],['#f43f5e','#8b5cf6'],['#0ea5e9','#ec4899']];
 // Segurança: só aceita capas/áudios/fotos de endereços conhecidos
-const okCapa=u=>typeof u==='string'&&/^https:\/\/[\w.-]+\.mzstatic\.com\//.test(u);
+const okCapa=u=>typeof u==='string'&&/^https:\/\/([\w.-]+\.mzstatic\.com|i\.ytimg\.com)\//.test(u);
 const okPrev=u=>typeof u==='string'&&/^https:\/\/[\w.-]+\.apple\.com\//.test(u);
 const okVid=v=>typeof v==='string'&&/^[\w-]{11}$/.test(v);
 const okAvatar=u=>typeof u==='string'&&(u.startsWith('blob:')||(!!SUPABASE_URL&&u.startsWith(SUPABASE_URL+'/storage/v1/object/public/avatars/')));
@@ -550,16 +550,17 @@ const CAT=[
  ['Hear Me Now','Alok','eletronica'],['Wake Me Up','Avicii','eletronica'],['Summer','Calvin Harris','eletronica'],['Titanium','David Guetta','eletronica'],['Firestone','Kygo','eletronica'],['One More Time','Daft Punk','eletronica']
 ];
 const GEN={
- trap:{nome:'Trap',art:['Matuê','Teto','Veigh','Travis Scott','Orochi']},
- rap:{nome:'Rap',art:["Racionais MC's",'Emicida','Djonga','Eminem','Kendrick Lamar']},
- funk:{nome:'Funk',art:['Anitta','Ludmilla','Kevin o Chris','MC Kevinho','Pedro Sampaio']},
- pop:{nome:'Pop',art:['Dua Lipa','The Weeknd','Taylor Swift','Bruno Mars','Billie Eilish']},
- rock:{nome:'Rock',art:['Queen','Nirvana','Linkin Park','Charlie Brown Jr.','Legião Urbana']},
- sertanejo:{nome:'Sertanejo',art:['Henrique & Juliano','Marília Mendonça','Jorge & Mateus','Gusttavo Lima','Ana Castela']},
- eletronica:{nome:'Eletrônica',art:['Alok','Avicii','Calvin Harris','David Guetta','Kygo']}
+ trap:{nome:'Trap',art:['Matuê','Teto','Veigh','Travis Scott','Orochi','Kayblack','Wiu','Filipe Ret']},
+ rap:{nome:'Rap',art:["Racionais MC's",'Emicida','Djonga','Eminem','Kendrick Lamar','BK','Criolo','Drake']},
+ funk:{nome:'Funk',art:['Anitta','Ludmilla','Kevin o Chris','MC Kevinho','Pedro Sampaio','MC Ryan SP','MC IG','Pocah']},
+ pop:{nome:'Pop',art:['Dua Lipa','The Weeknd','Taylor Swift','Bruno Mars','Billie Eilish','Sabrina Carpenter','Olivia Rodrigo','Ariana Grande']},
+ rock:{nome:'Rock',art:['Queen','Nirvana','Linkin Park','Charlie Brown Jr.','Legião Urbana','AC/DC','Foo Fighters','Capital Inicial']},
+ sertanejo:{nome:'Sertanejo',art:['Henrique & Juliano','Marília Mendonça','Jorge & Mateus','Gusttavo Lima','Ana Castela','Luan Santana','Zé Neto & Cristiano','Maiara & Maraisa']},
+ eletronica:{nome:'Eletrônica',art:['Alok','Avicii','Calvin Harris','David Guetta','Kygo','Martin Garrix','Vintage Culture','Marshmello']}
 };
+const ARTISTAS=[...new Set(Object.values(GEN).flatMap(g=>g.art))];
 const byT=n=>{const c=CAT.find(x=>x[0]===n);return T(c[0],c[1]);};
-const HOT=['Máquina do Tempo','Envolver','Blinding Lights','Negro Drama','Galopa','Arranhão','Hear Me Now','Levitating'].map(byT);
+const HOT=['Máquina do Tempo','Envolver','Blinding Lights','Negro Drama','Galopa','Arranhão','Hear Me Now','Levitating','M4','Verdinha','As It Was','Infiel','In the End','AmarElo','Titanium','SICKO MODE'].map(byT);
 
 // ---------- Estado ----------
 const S={demo:true,sb:null,user:null,view:'explorar',navv:'explorar',mine:[],pub:[],rank:[],q:'',res:null,offline:false,open:null,simWarned:false};
@@ -653,6 +654,26 @@ function jsonp(url,ms){return new Promise((res,rej)=>{const cb='__br'+(++jn);con
 async function itunes(term,limit){
  const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=BR&limit=${limit||20}`);
  return (d.results||[]).filter(r=>r.previewUrl&&r.trackName).map(r=>T(r.trackName,r.artistName,{capa:(r.artworkUrl100||'').replace('100x100bb','400x400bb'),preview:r.previewUrl}));
+}
+// Busca direto no YouTube (para músicas que não estão no catálogo da Apple)
+function decodeHtml(t){return new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent||'';}
+async function ytSearch(term){
+ const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=15&regionCode=BR&q=${encodeURIComponent(term)}&key=${YOUTUBE_API_KEY}`);
+ if(!r.ok)throw new Error('youtube '+r.status);
+ const d=await r.json();
+ return (d.items||[]).filter(i=>i.id&&okVid(i.id.videoId)).map(i=>{
+  const sn=i.snippet||{};let tit=decodeHtml(sn.title),art=decodeHtml(sn.channelTitle).replace(/\s*-\s*Topic$/i,'').replace(/VEVO$/i,'').trim();
+  const m=tit.match(/^(.+?)\s+[-–]\s+(.+)$/);if(m){art=m[1].trim();tit=m[2];}
+  tit=tit.replace(/\s*[\(\[][^\)\]]*(official|oficial|clipe|video|vídeo|audio|áudio|lyric|visualizer)[^\)\]]*[\)\]]/gi,'').trim()||tit;
+  const th=sn.thumbnails||{};const capa=(th.high||th.medium||th.default||{}).url||'';
+  return T(tit.slice(0,200),art.slice(0,200),{videoId:i.id.videoId,capa:okCapa(capa)?capa:'',yt:true});
+ });
+}
+async function doYt(){
+ if(!S.q)return;S.res='loading';paintResults();
+ try{S.res=await ytSearch(S.q);S.fromYt=true;}
+ catch(e){toast('Não deu para buscar no YouTube agora. Tente de novo mais tarde.','bad');S.fromYt=false;S.res=[];}
+ if(S.view==='buscar')paintResults();
 }
 const localSearch=term=>{const n=norm(term);return CAT.filter(c=>norm(c[0]+' '+c[1]+' '+c[2]).includes(n)).map(c=>T(c[0],c[1]));};
 
@@ -820,7 +841,8 @@ const VIEWS={
   m.append(h('h1',{class:'pt'},'Buscar'));
   const inp=h('input',{type:'search',placeholder:'Música ou artista…','aria-label':'Buscar música ou artista',value:S.q});
   m.append(h('form',{class:'sbar',onsubmit:e=>{e.preventDefault();doSearch(inp.value.trim());}},h('div',{class:'sfield'},ic('search'),inp),h('button',{class:'btn pri',type:'submit'},'Buscar')));
-  m.append(h('div',{class:'chips'},['Matuê','Anitta',"Racionais MC's",'Dua Lipa','Alok','Henrique & Juliano'].map(s=>h('button',{class:'chip',onclick:()=>{inp.value=s;doSearch(s);}},s))));
+  m.append(h('p',{class:'hint',style:'margin:4px 0 10px'},'Artistas para explorar'));
+  m.append(h('div',{class:'chips'},shuffle(ARTISTAS).slice(0,14).map(s=>h('button',{class:'chip',onclick:()=>{inp.value=s;doSearch(s);}},s))));
   m.append(h('div',{class:'list',id:'res'}));paintResults();
   if(!S.q)inp.focus();
  },
@@ -897,17 +919,22 @@ const VIEWS={
 // ---------- Busca ----------
 async function doSearch(term){
  if(!term){toast('Digite o nome de uma música ou artista.','bad');return;}
- S.q=term;S.res='loading';paintResults();
+ if(S.q!==term)S.lim=50;S.q=term;S.fromYt=false;S.res='loading';paintResults();
  if(S.offline)S.res=localSearch(term);
- else{try{S.res=await itunes(term,25);}catch(e){S.offline=true;S.res=localSearch(term);toast('Sem acesso ao catálogo online: mostrando músicas de exemplo.');}}
+ else{try{S.res=await itunes(term,S.lim||50);}catch(e){S.offline=true;S.res=localSearch(term);toast('Sem acesso ao catálogo online: mostrando músicas de exemplo.');}}
  if(S.view==='buscar')paintResults();
 }
+const ytOk=()=>!!YOUTUBE_API_KEY&&!S.offline;
+const ytBtn=()=>h('button',{class:'btn pri',onclick:e=>{e.currentTarget.disabled=true;doYt();}},ic('search'),'Procurar “'+S.q+'” no YouTube');
 function paintResults(){
  const box=$('#res');if(!box)return;box.replaceChildren();
  if(S.res==='loading')box.append(...Array.from({length:6},()=>h('div',{class:'sk'})));
  else if(S.res===null)box.append(emptyBox('search','O que vamos ouvir hoje?','Pesquise uma música ou artista, toque e salve nas suas playlists.'));
- else if(!S.res.length)box.append(emptyBox('search','Nada encontrado','Não achamos resultados para “'+S.q+'”. Tente outro nome.'));
- else{const list=S.res;box.append(...list.map((t,i)=>{const r=trackRow(t,()=>playQueue(list,i,null));r.style.animation=`fade .35s ease-out ${Math.min(i,12)*30}ms both`;return r;}));markPlaying();}
+ else if(!S.res.length)box.append(emptyBox('search','Nada encontrado','Não achamos resultados para “'+S.q+'”.'+(ytOk()&&!S.fromYt?' Tente procurar direto no YouTube.':' Tente outro nome.'),ytOk()&&!S.fromYt?ytBtn():null));
+ else{const list=S.res;box.append(...list.map((t,i)=>{const r=trackRow(t,()=>playQueue(list,i,null));r.style.animation=`fade .35s ease-out ${Math.min(i,12)*30}ms both`;return r;}));markPlaying();
+  if(!S.offline&&!S.fromYt&&list.length>=(S.lim||50)-5&&(S.lim||50)<200)box.append(h('button',{class:'btn',style:'justify-self:center;margin-top:14px',onclick:async e=>{e.currentTarget.disabled=true;S.lim=Math.min(200,(S.lim||50)*2);const y=scrollY;await doSearch(S.q);scrollTo({top:y});}},ic('plus'),'Mostrar mais músicas'));
+  box.prepend(h('p',{class:'hint',style:'margin:0 0 6px'},list.length+(list.length===1?' música encontrada':' músicas encontradas')+(S.fromYt?' no YouTube':'')));
+  if(ytOk()&&!S.fromYt)box.append(h('div',{class:'empty',style:'margin-top:18px;padding:22px 16px'},h('b',{style:'font-size:16px'},'Não achou a música que queria?'),h('p',null,'Algumas músicas não estão no catálogo principal. Procure direto no YouTube.'),ytBtn()));}
 }
 
 // ---------- Ações de playlist ----------
@@ -1095,7 +1122,7 @@ G.audio.volume=.9;
 function abortGame(){G.tok++;cancelAnimationFrame(G.iv);G.audio.pause();G.active=false;G.phase='pick';}
 async function loadPool(genre){
  if(!S.offline){
-  const lists=await Promise.all(GEN[genre].art.map(a=>itunes(a,8).catch(()=>[])));
+  const lists=await Promise.all(GEN[genre].art.map(a=>itunes(a,12).catch(()=>[])));
   const seen=new Set(),pool=[];
   for(const l of lists)for(const t of l){const k=norm(t.titulo.replace(/\s*[\(\[].*?[\)\]]\s*/g,''));if(seen.has(k))continue;seen.add(k);pool.push(t);}
   if(pool.length>=8)return {pool,sim:false};
