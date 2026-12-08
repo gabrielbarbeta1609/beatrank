@@ -856,7 +856,7 @@ function trackRow(t,onPlay,opts){
  return h('div',{class:'tr','data-k':key(t)},
   opts.n?h('span',{class:'n'},h('span',null,opts.n),eqm()):null,
   h('button',{class:'cvb',onclick:onPlay,'aria-label':'Tocar '+t.titulo},cover(t),h('span',{class:'pl'},ic('play'))),
-  h('div',{class:'tt'},h('b',null,t.titulo),h('small',null,t.artista)),
+  h('div',{class:'tt',onclick:onPlay,style:'cursor:pointer'},h('b',null,t.titulo),h('small',null,t.artista)),
   opts.extra||null,
   opts.noAdd?null:h('button',{class:'ib',onclick:()=>addSheet(t),'aria-label':'Adicionar à playlist',title:'Adicionar à playlist'},ic('plus')));
 }
@@ -1310,17 +1310,26 @@ async function afterLogin(){
  if(S.recovery){S.recovery=false;newPasswordModal();}
 }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.append(s);});}
+async function ensureSupabase(){
+ if(window.supabase)return true;
+ for(const u of ['https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js']){
+  try{await loadScript(u);if(window.supabase)return true;}catch(e){}}
+ return false;
+}
 async function init(){
  splash();setVol(80);btnState();
  let ok=false;
- if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){
+ if(SUPABASE_URL&&SUPABASE_KEY&&await ensureSupabase()){
   try{S.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
    S.recovery=RECOVERY_LINK;
    S.sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;if(S.user&&$('#auth').hidden){S.recovery=false;newPasswordModal();}}
     if(ev==='SIGNED_OUT'&&S.user){S.user=null;showAuth();}});
-   const {error}=await withTimeout(S.sb.from('pontuacoes').select('id').limit(1),8000);if(!error)ok=true;}catch(e){}
+   for(let n=0;n<2&&!ok;n++){try{const {error}=await withTimeout(S.sb.from('pontuacoes').select('id').limit(1),12000);if(!error)ok=true;else console.warn('[BeatRank] Supabase:',error);}catch(e){console.warn('[BeatRank] Supabase:',e);}}
+  }catch(e){console.warn('[BeatRank] Supabase:',e);}
  }
  S.demo=!ok;$('#demo').hidden=!S.demo;$('#demo2').hidden=!S.demo;
+ if(S.demo)for(const id of ['#demo','#demo2']){const e=$(id);e.textContent='Sem conexão com o servidor: modo demonstração, nada é salvo. Toque aqui para tentar de novo.';e.style.cursor='pointer';e.onclick=()=>location.reload();}
  if(S.demo){seedDemo();S.user={id:'me',email:'demo@beatrank.app',nome:'gabriel_demo'};await afterLogin();return;}
  const {data}=await S.sb.auth.getSession();
  if(LINK_ERROR||RECOVERY_LINK)history.replaceState(null,'',location.pathname);
