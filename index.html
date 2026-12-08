@@ -651,13 +651,18 @@ async function addScore(tipo,minutos,pontos){
 
 // ---------- Catálogo online: iTunes (busca e prévias) ----------
 let jn=0;
+function markOff(){S.offline=true;clearTimeout(S.offT);S.offT=setTimeout(()=>{S.offline=false;},45000);}
 function jsonp(url,ms){return new Promise((res,rej)=>{const cb='__br'+(++jn);const s=document.createElement('script');
  const t=setTimeout(()=>{done();rej(new Error('timeout'));},ms||8000);
  function done(){clearTimeout(t);window[cb]=()=>{};s.remove();}
  window[cb]=d=>{done();res(d);};s.onerror=()=>{done();rej(new Error('rede'));};
  s.src=url+'&callback='+cb;document.head.append(s);});}
+async function itunesRaw(url){
+ try{const r=await fetch(url);if(r.ok)return await r.json();}catch(e){}
+ try{return await jsonp(url);}catch(e){await new Promise(r=>setTimeout(r,700));return jsonp(url);}
+}
 async function itunes(term,limit){
- const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=BR&limit=${limit||20}`);
+ const d=await itunesRaw(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=BR&limit=${limit||20}`);
  return (d.results||[]).filter(r=>r.previewUrl&&r.trackName).map(r=>T(r.trackName,r.artistName,{capa:(r.artworkUrl100||'').replace('100x100bb','400x400bb'),preview:r.previewUrl}));
 }
 // Busca direto no YouTube (para músicas que não estão no catálogo da Apple)
@@ -752,7 +757,7 @@ async function loadCurrent(){
  $('#pcv').replaceChildren(cover(t));$('#mcv').replaceChildren(cover(t));$('#fcv').replaceChildren(cover(t));$('#fbg').replaceChildren(cover(t));
  for(const [a,b] of [['#ptit','#part'],['#mtit','#mart'],['#ftit','#fart']]){$(a).textContent=t.titulo;$(b).textContent=t.artista;}
  P.loading=true;paintProg(0,0);markPlaying();btnState();
- if(YOUTUBE_API_KEY&&!S.offline){
+ if(YOUTUBE_API_KEY&&navigator.onLine!==false){
   try{const id=await videoId(t);if(tok!==P.tok)return;P.loading=false;await playYT(id);return;}
   catch(e){if(tok!==P.tok)return;console.warn('[BeatRank] YouTube falhou:',e);
    if(!(e&&e.silent&&S.ytWarned)){S.ytWarned=true;toast(ytWhyMsg(e),'bad');}}
@@ -762,7 +767,7 @@ async function loadCurrent(){
 async function playPreview(t,tok){
  P.loading=true;
  if(t.preview&&!okPrev(t.preview))t.preview='';
- if(!t.preview&&!S.offline){try{const r=await itunes(t.artista+' '+t.titulo,1);if(r[0]){t.preview=r[0].preview;t.capa=t.capa||r[0].capa;}}catch(e){S.offline=true;}}
+ if(!t.preview&&!S.offline){try{const r=await itunes(t.artista+' '+t.titulo,1);if(r[0]){t.preview=r[0].preview;t.capa=t.capa||r[0].capa;}}catch(e){markOff();}}
  if(tok!==P.tok)return;P.loading=false;
  if(t.preview){P.mode='audio';P.audio.src=t.preview;try{await P.audio.play();}catch(e){P.playing=false;btnState();}}
  else{P.mode='sim';P.sim={t:0,d:30};P.playing=true;btnState();
@@ -963,10 +968,10 @@ async function doSearch(term){
  if(!term){toast('Digite o nome de uma música ou artista.','bad');return;}
  if(S.q!==term)S.lim=50;S.q=term;S.fromYt=false;S.res='loading';paintResults();
  if(S.offline)S.res=localSearch(term);
- else{try{S.res=await itunes(term,S.lim||50);}catch(e){S.offline=true;S.res=localSearch(term);toast('Sem acesso ao catálogo online: mostrando músicas de exemplo.');}}
+ else{try{S.res=await itunes(term,S.lim||50);}catch(e){markOff();S.res=localSearch(term);toast('Sem acesso ao catálogo online: mostrando músicas de exemplo.');}}
  if(S.view==='buscar')paintResults();
 }
-const ytOk=()=>!!YOUTUBE_API_KEY&&!S.offline;
+const ytOk=()=>!!YOUTUBE_API_KEY&&navigator.onLine!==false;
 const ytBtn=()=>h('button',{class:'btn pri',onclick:e=>{e.currentTarget.disabled=true;doYt();}},ic('search'),'Procurar “'+S.q+'” no YouTube');
 function paintResults(){
  const box=$('#res');if(!box)return;box.replaceChildren();
@@ -1163,13 +1168,13 @@ const G={active:false,phase:'pick',genre:'trap',pool:[],rounds:[],r:0,score:0,hi
 G.audio.volume=.9;
 function abortGame(){G.tok++;cancelAnimationFrame(G.iv);G.audio.pause();G.active=false;G.phase='pick';}
 async function loadPool(genre){
- if(!S.offline){
-  const lists=await Promise.all(GEN[genre].art.map(a=>itunes(a,12).catch(()=>[])));
-  const seen=new Set(),pool=[];
-  for(const l of lists)for(const t of l){const k=norm(t.titulo.replace(/\s*[\(\[].*?[\)\]]\s*/g,''));if(seen.has(k))continue;seen.add(k);pool.push(t);}
-  if(pool.length>=8)return {pool,sim:false};
-  S.offline=true;
- }
+ const arts=shuffle(GEN[genre].art.slice()),seen=new Set(),pool=[];
+ const add=l=>{for(const t of l){const k=norm(t.titulo.replace(/\s*[\(\[].*?[\)\]]\s*/g,''));if(seen.has(k))continue;seen.add(k);pool.push(t);}};
+ S.offline=false;
+ (await Promise.all(arts.slice(0,4).map(a=>itunes(a,15).catch(()=>[])))).forEach(add);
+ for(const a of arts.slice(4)){if(pool.length>=8)break;try{add(await itunes(a,15));}catch(e){}}
+ if(pool.length>=6)return {pool,sim:false};
+ markOff();
  return {pool:CAT.filter(c=>c[2]===genre).map(c=>T(c[0],c[1])),sim:true};
 }
 async function startGame(){
@@ -1182,6 +1187,10 @@ function round(){
  G.opts=shuffle([G.ans,...shuffle(G.pool.filter(x=>key(x)!==key(G.ans))).slice(0,3)]);
  paintGame();
  if(G.ans.preview){G.audio.src=G.ans.preview;G.audio.currentTime=0;G.audio.play().catch(()=>{});}
+ else{const a=G.ans,rt=G.r;itunes(a.artista+' '+a.titulo,1).then(r=>{
+  if(!r[0]||tok!==G.tok||G.r!==rt||G.chosen!==undefined)return;
+  a.preview=r[0].preview;a.capa=a.capa||r[0].capa;G.audio.src=a.preview;G.audio.currentTime=0;G.audio.play().catch(()=>{});
+  const n=$('#game .note');if(n)n.remove();}).catch(()=>{});}
  G.t0=performance.now();
  const tick=()=>{if(tok!==G.tok||G.chosen!==undefined)return;const left=10-(performance.now()-G.t0)/1000;const b=$('#tbar');if(b)b.style.width=Math.max(0,left*10)+'%';if(left<=0){choose(null);return;}G.iv=requestAnimationFrame(tick);};
  G.iv=requestAnimationFrame(tick);
@@ -1211,7 +1220,7 @@ function paintGame(){
    done?h('div',{class:'reveal'},cover(G.ans),h('div',null,h('b',{style:'font-size:18px'},G.ans.titulo),h('small',{style:'display:block;color:var(--mut)'},G.ans.artista)))
        :h('div',{class:'eqbig','aria-hidden':'true'},Array.from({length:16},(_,i)=>h('i',{style:`animation-delay:-${(i*.29%1).toFixed(2)}s`}))),
    h('div',{class:'timer'},h('i',{id:'tbar',style:done?'width:0':''})),
-   G.sim?h('p',{class:'note'},'Modo demonstração: sem acesso às músicas aqui, então o trecho é simulado.'):null,
+   G.sim&&!G.ans.preview?h('p',{class:'note'},'Modo demonstração: sem acesso às músicas aqui, então o trecho é simulado.'):null,
    h('p',{class:'fb'+(done?(G.chosen===G.ans?' ok':' no'):''),role:'status'},done?(G.chosen===G.ans?'Acertou! +'+G.last+' pontos':G.chosen?'Errou! A resposta certa está em verde.':'Tempo esgotado!'):'Qual é essa música?'),
    h('div',{class:'opts'},G.opts.map(o=>h('button',{class:'opt'+(done&&o===G.ans?' ok':'')+(done&&o===G.chosen&&o!==G.ans?' no':''),style:done&&o!==G.ans&&o!==G.chosen?'animation:none;opacity:.5':done?'':null,disabled:done,onclick:()=>choose(o)},h('div',{class:'tt'},h('b',null,o.titulo),h('small',null,o.artista)))))));
  }else{
@@ -1318,6 +1327,10 @@ async function init(){
  if(LINK_ERROR&&!data.session){showAuth(LINK_ERROR[1].includes('expired')?'reset':'in');$('#aerr').textContent=LINK_ERROR[1].includes('expired')?'Esse link expirou ou já foi usado. Peça um novo abaixo.':'Não foi possível abrir esse link. Tente de novo.';return;}
  if(data.session){setUser(data.session.user);await afterLogin();}else showAuth();
 }
+// iPhone/Safari só deixa tocar áudio que começa depois de uma espera se ele foi "destravado" por um toque
+const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+function unlockAudio(){for(const a of [P.audio,G.audio]){a.src=SIL;a.play().then(()=>{if(a.src===SIL)a.pause();}).catch(()=>{});}}
+document.addEventListener('pointerdown',unlockAudio,{once:true,capture:true});
 init();
 }
 </script>
