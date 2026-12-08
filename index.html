@@ -659,7 +659,7 @@ async function itunes(term,limit){
 function decodeHtml(t){return new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent||'';}
 async function ytSearch(term){
  const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=15&regionCode=BR&q=${encodeURIComponent(term)}&key=${YOUTUBE_API_KEY}`);
- if(!r.ok)throw new Error('youtube '+r.status);
+ if(!r.ok)throw await ytFail(r);
  const d=await r.json();
  return (d.items||[]).filter(i=>i.id&&okVid(i.id.videoId)).map(i=>{
   const sn=i.snippet||{};let tit=decodeHtml(sn.title),art=decodeHtml(sn.channelTitle).replace(/\s*-\s*Topic$/i,'').replace(/VEVO$/i,'').trim();
@@ -672,29 +672,61 @@ async function ytSearch(term){
 async function doYt(){
  if(!S.q)return;S.res='loading';paintResults();
  try{S.res=await ytSearch(S.q);S.fromYt=true;}
- catch(e){toast('Não deu para buscar no YouTube agora. Tente de novo mais tarde.','bad');S.fromYt=false;S.res=[];}
+ catch(e){toast(/quota|limitexceeded/i.test(String(e&&e.why||''))?'A cota diária do YouTube acabou. Tente de novo amanhã.':'Não deu para buscar no YouTube agora. Tente de novo mais tarde.','bad');S.fromYt=false;S.res=[];}
  if(S.view==='buscar')paintResults();
 }
 const localSearch=term=>{const n=norm(term);return CAT.filter(c=>norm(c[0]+' '+c[1]+' '+c[2]).includes(n)).map(c=>T(c[0],c[1]));};
 
 // ---------- YouTube (músicas completas) ----------
+// Cada busca na API custa 100 das 10.000 unidades diárias (~100 buscas/dia).
+// Por isso os vídeos já encontrados ficam guardados no navegador e, se a cota
+// acabar, o app para de tentar por um tempo e usa a prévia sem insistir.
+const VC_KEY='br_vid_v1',DOWN_KEY='br_ytdown_v1';
 const vidCache=new Map();
+try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(VC_KEY)||'{}')))if(okVid(v))vidCache.set(k,v);}catch(e){}
+function saveVC(){try{const o={};[...vidCache].slice(-2000).forEach(([k,v])=>{o[k]=v;});localStorage.setItem(VC_KEY,JSON.stringify(o));}catch(e){}}
+let ytDown={until:0,why:''};
+try{const d=JSON.parse(localStorage.getItem(DOWN_KEY)||'null');if(d&&d.until>Date.now())ytDown=d;}catch(e){}
+async function ytFail(r){
+ let why='';try{const j=await r.json();const e=j.error||{};why=(e.errors&&e.errors[0]&&e.errors[0].reason)||e.status||'';console.warn('[BeatRank] YouTube API',r.status,j);}catch(_){}
+ const err=new Error('youtube '+r.status+(why?' '+why:''));err.status=r.status;err.why=why;
+ if(/quota|limitexceeded/i.test(why)){ytDown={until:Date.now()+30*60e3,why};try{localStorage.setItem(DOWN_KEY,JSON.stringify(ytDown));}catch(_){}}
+ return err;
+}
+function ytWhyMsg(e){
+ const w=String(e&&e.why||'');
+ if(/quota|limitexceeded/i.test(w))return 'A cota diária do YouTube acabou (volta de madrugada). Tocando a prévia.';
+ if(/referer|referrer/i.test(w))return 'A chave do YouTube não está liberada para este endereço do site. Tocando a prévia.';
+ if(/keyinvalid|badrequest|api_key/i.test(w)||(e&&e.status===400))return 'A chave do YouTube é inválida. Tocando a prévia.';
+ if(/accessnotconfigured|servicedisabled|forbidden/i.test(w)||(e&&e.status===403))return 'A YouTube Data API não está liberada para a chave. Tocando a prévia.';
+ return 'Não deu para tocar pelo YouTube agora. Tocando a prévia.';
+}
 async function videoId(t){
  if(okVid(t.videoId))return t.videoId;const k=key(t);if(vidCache.has(k))return t.videoId=vidCache.get(k);
+ if(ytDown.until>Date.now()){const e=new Error('youtube pausado');e.why=ytDown.why;e.silent=true;throw e;}
  const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q=${encodeURIComponent(t.artista+' '+t.titulo+' audio')}&key=${YOUTUBE_API_KEY}`);
- if(!r.ok)throw new Error('youtube '+r.status);
+ if(!r.ok)throw await ytFail(r);
  const d=await r.json();const id=d.items&&d.items[0]&&d.items[0].id&&d.items[0].id.videoId;if(!okVid(id))throw new Error('sem vídeo');
- vidCache.set(k,id);t.videoId=id;
+ vidCache.set(k,id);saveVC();t.videoId=id;
  if(P.ctx&&P.ctx.own)DB.update(P.ctx.pl.id,{musicas:P.ctx.pl.musicas}).catch(()=>{});
  return id;
 }
 let ytReady=null;
 function ensureYT(){if(ytReady)return ytReady;ytReady=new Promise((res,rej)=>{if(window.YT&&window.YT.Player)return res();
  window.onYouTubeIframeAPIReady=()=>res();const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytReady=null;rej(new Error('yt'));};document.head.append(s);});return ytReady;}
+// Vídeo apagado, privado ou sem permissão de incorporação: esquece o id e toca a prévia.
+function ytPlayerError(code){
+ if(P.mode!=='yt')return;const t=curTrack();if(!t)return;const tok=++P.tok;
+ console.warn('[BeatRank] Erro do player do YouTube:',code);
+ vidCache.delete(key(t));saveVC();t.videoId='';
+ stopAll();toast('Este vídeo não pode ser tocado aqui. Tocando a prévia.','bad');
+ playPreview(t,tok);
+}
 async function playYT(id){
  await ensureYT();P.mode='yt';$('#yt').classList.add('on');
  if(!P.yt){await new Promise(res=>{P.yt=new YT.Player('ytp',{width:'240',height:'200',videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},
   events:{onReady:e=>{e.target.setVolume(P.muted?0:+$('#vol').value);e.target.playVideo();res();},
+  onError:e=>ytPlayerError(e.data),
   onStateChange:e=>{if(P.mode!=='yt')return;if(e.data===1)P.playing=true;else if(e.data===2)P.playing=false;else if(e.data===0){P.playing=false;next();}btnState();}}});});}
  else P.yt.loadVideoById(id);
 }
@@ -717,8 +749,13 @@ async function loadCurrent(){
  P.loading=true;paintProg(0,0);markPlaying();btnState();
  if(YOUTUBE_API_KEY&&!S.offline){
   try{const id=await videoId(t);if(tok!==P.tok)return;P.loading=false;await playYT(id);return;}
-  catch(e){if(tok!==P.tok)return;toast('Não deu para tocar pelo YouTube agora. Tocando a prévia.','bad');}
+  catch(e){if(tok!==P.tok)return;console.warn('[BeatRank] YouTube falhou:',e);
+   if(!(e&&e.silent&&S.ytWarned)){S.ytWarned=true;toast(ytWhyMsg(e),'bad');}}
  }
+ return playPreview(t,tok);
+}
+async function playPreview(t,tok){
+ P.loading=true;
  if(t.preview&&!okPrev(t.preview))t.preview='';
  if(!t.preview&&!S.offline){try{const r=await itunes(t.artista+' '+t.titulo,1);if(r[0]){t.preview=r[0].preview;t.capa=t.capa||r[0].capa;}}catch(e){S.offline=true;}}
  if(tok!==P.tok)return;P.loading=false;
