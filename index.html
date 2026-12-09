@@ -754,6 +754,10 @@ const VC_KEY='br_vid_v1',DOWN_KEY='br_ytdown_v1';
 const vidCache=new Map();
 try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(VC_KEY)||'{}')))if(okVid(v))vidCache.set(k,v);}catch(e){}
 function saveVC(){try{const o={};[...vidCache].slice(-2000).forEach(([k,v])=>{o[k]=v;});localStorage.setItem(VC_KEY,JSON.stringify(o));}catch(e){}}
+// Vídeos que o YouTube não deixa tocar fora do site: o app lembra e não usa de novo
+const BAD_KEY='br_ytbad_v1',ytBad=new Set(),vidAlts=new Map();
+try{for(const v of JSON.parse(localStorage.getItem(BAD_KEY)||'[]'))if(okVid(v))ytBad.add(v);}catch(e){}
+function markBad(id){ytBad.add(id);try{localStorage.setItem(BAD_KEY,JSON.stringify([...ytBad].slice(-500)));}catch(e){}}
 let ytDown={until:0,why:''};
 try{const d=JSON.parse(localStorage.getItem(DOWN_KEY)||'null');if(d&&d.until>Date.now())ytDown=d;}catch(e){}
 async function ytFail(r){
@@ -771,11 +775,12 @@ function ytWhyMsg(e){
  return 'Não deu para tocar pelo YouTube agora. Tocando a prévia.';
 }
 async function videoId(t){
- if(okVid(t.videoId))return t.videoId;const k=key(t);if(vidCache.has(k))return t.videoId=vidCache.get(k);
+ if(okVid(t.videoId)&&!ytBad.has(t.videoId))return t.videoId;const k=key(t);if(vidCache.has(k)&&!ytBad.has(vidCache.get(k)))return t.videoId=vidCache.get(k);
  if(ytDown.until>Date.now()){const e=new Error('youtube pausado');e.why=ytDown.why;e.silent=true;throw e;}
- const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q=${encodeURIComponent(t.artista+' '+t.titulo+' audio')}&key=${YOUTUBE_API_KEY}`);
+ const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=5&q=${encodeURIComponent(t.artista+' '+t.titulo+' audio')}&key=${YOUTUBE_API_KEY}`);
  if(!r.ok)throw await ytFail(r);
- const d=await r.json();const id=d.items&&d.items[0]&&d.items[0].id&&d.items[0].id.videoId;if(!okVid(id))throw new Error('sem vídeo');
+ const d=await r.json();const ids=(d.items||[]).map(x=>x&&x.id&&x.id.videoId).filter(v=>okVid(v)&&!ytBad.has(v));const id=ids[0];if(!okVid(id))throw new Error('sem vídeo');
+ vidAlts.set(k,ids.slice(1));
  vidCache.set(k,id);saveVC();t.videoId=id;
  if(P.ctx&&P.ctx.own)DB.update(P.ctx.pl.id,{musicas:P.ctx.pl.musicas}).catch(()=>{});
  return id;
@@ -787,9 +792,17 @@ function ensureYT(){if(ytReady)return ytReady;ytReady=new Promise((res,rej)=>{if
 function ytPlayerError(code){
  if(P.mode!=='yt')return;const t=curTrack();if(!t)return;const tok=++P.tok;
  console.warn('[BeatRank] Erro do player do YouTube:',code);
- vidCache.delete(key(t));saveVC();t.videoId='';
- stopAll();toast('Este vídeo não pode ser tocado aqui. Tocando a prévia.','bad');
- playPreview(t,tok);
+ if(okVid(t.videoId))markBad(t.videoId);
+ // tenta outro vídeo da mesma música antes de cair na prévia
+ const alts=(vidAlts.get(key(t))||[]).filter(v=>!ytBad.has(v));
+ if(alts.length){const nv=alts.shift();vidAlts.set(key(t),alts);t.videoId=nv;vidCache.set(key(t),nv);saveVC();
+  if(P.ctx&&P.ctx.own)DB.update(P.ctx.pl.id,{musicas:P.ctx.pl.musicas}).catch(()=>{});
+  playYT(nv).catch(()=>{if(tok===P.tok){stopAll();playPreview(t,tok);}});return;}
+ vidCache.delete(key(t));saveVC();t.videoId='';stopAll();
+ const prev=()=>{if(tok!==P.tok)return;stopAll();toast('Esta música não pode ser tocada pelo YouTube aqui. Tocando a prévia.','bad');playPreview(t,tok);};
+ // o vídeo guardado parou de funcionar: procura outro uma vez (sem o vídeo ruim) antes de desistir
+ if(!t.reBusca&&YOUTUBE_API_KEY){t.reBusca=true;videoId(t).then(nv=>{if(tok===P.tok)return playYT(nv);}).catch(prev);return;}
+ prev();
 }
 async function playYT(id){
  await ensureYT();P.mode='yt';$('#yt').classList.add('on');
