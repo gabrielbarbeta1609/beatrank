@@ -266,6 +266,13 @@ body.paused .eqm i{animation-play-state:paused}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .prof{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding:clamp(20px,3vw,32px);border-radius:28px;background:var(--s1);border:1px solid var(--line);max-width:900px;animation:fade .35s ease-out both}
 .avbig{position:relative;width:132px;height:132px}
+.plcap{position:absolute;right:10px;bottom:10px;height:40px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 20px -6px #000;transition:transform .2s var(--ease)}
+.plcap:hover{transform:scale(1.05)}
+.plcap .ic{width:18px;height:18px}
+.cw.busy .pc{opacity:.5}
+.capin{display:flex;align-items:center;gap:12px}
+.capin .pv{width:64px;height:64px;border-radius:10px;overflow:hidden;flex:none}
+.capin .pv .pc{height:100%}
 .avbig .av{width:132px;height:132px;font-size:42px;box-shadow:0 0 0 4px #09090b,0 0 0 6px #ec4899,0 24px 50px -20px #ec4899}
 .avbig label{position:absolute;right:2px;bottom:2px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px #000;transition:transform .2s var(--ease)}
 .avbig label:hover{transform:scale(1.08)}
@@ -517,6 +524,7 @@ const PAL=[['#8b5cf6','#ec4899'],['#ec4899','#fb923c'],['#fb923c','#facc15'],['#
 const okCapa=u=>typeof u==='string'&&/^https:\/\/([\w.-]+\.mzstatic\.com|i\.ytimg\.com)\//.test(u);
 const okPrev=u=>typeof u==='string'&&/^https:\/\/[\w.-]+\.apple\.com\//.test(u);
 const okVid=v=>typeof v==='string'&&/^[\w-]{11}$/.test(v);
+const okPlCapa=u=>typeof u==='string'&&(u.startsWith('blob:')||(!!SUPABASE_URL&&u.startsWith(SUPABASE_URL+'/storage/v1/object/public/capas/')));
 const okAvatar=u=>typeof u==='string'&&(u.startsWith('blob:')||(!!SUPABASE_URL&&u.startsWith(SUPABASE_URL+'/storage/v1/object/public/avatars/')));
 function cover(t){
  const p=PAL[hash(key(t))%PAL.length];
@@ -530,6 +538,9 @@ function av(nome,url){const p=PAL[hash(nome)%PAL.length];
  return el;}
 function plCover(pl){
  const m=pl.musicas||[];
+ if(okPlCapa(pl.capa_url)){const el=cover({titulo:pl.nome,artista:pl.dono_nome||''});
+  const img=h('img',{src:pl.capa_url,alt:'',loading:'lazy'});img.onerror=()=>img.remove();el.append(img);
+  return h('div',{class:'pc one'},el);}
  if(m.length>=4)return h('div',{class:'pc'},m.slice(0,4).map(t=>cover(t)));
  return h('div',{class:'pc one'},cover({titulo:pl.nome,artista:pl.dono_nome||'',capa:m[0]&&m[0].capa}));
 }
@@ -905,12 +916,14 @@ const VIEWS={
    h('button',{class:'btn pri',disabled:!pl.musicas.length,onclick:()=>playQueue(pl.musicas,0,{pl,own:true})},ic('play'),'Tocar tudo'),
    h('button',{class:'btn',onclick:e=>togglePub(pl,e.currentTarget)},ic(pl.publica?'lock':'globe'),pl.publica?'Tornar privada':'Publicar'),
    h('button',{class:'btn',onclick:()=>renamePl(pl)},ic('edit'),'Renomear'),
-   h('button',{class:'btn dan',onclick:()=>confirmBox('Excluir playlist?','“'+pl.nome+'” será apagada para sempre.','Excluir',async()=>{try{await DB.remove(pl.id);S.mine=S.mine.filter(p=>p.id!==pl.id);toast('Playlist excluída.');go('lib');}catch(e){toast('Não foi possível excluir.','bad');}})},ic('trash'),'Excluir')
+   pl.capa_url?h('button',{class:'btn',onclick:()=>removePlCover(pl)},ic('trash'),'Remover capa'):null,
+   h('button',{class:'btn dan',onclick:()=>confirmBox('Excluir playlist?','“'+pl.nome+'” será apagada para sempre.','Excluir',async()=>{try{await DB.remove(pl.id);if(pl.capa_url&&!S.demo)S.sb.storage.from('capas').remove([plCapaPath(pl)]).catch(()=>{});S.mine=S.mine.filter(p=>p.id!==pl.id);toast('Playlist excluída.');go('lib');}catch(e){toast('Não foi possível excluir.','bad');}})},ic('trash'),'Excluir')
   ]:[
    h('button',{class:'btn pri',disabled:!pl.musicas.length,onclick:()=>playQueue(pl.musicas,0,{pl,own:false})},ic('play'),'Ouvir tudo'),
    h('button',{class:'btn',onclick:e=>savePl(pl,e.currentTarget)},ic('save'),'Salvar na minha biblioteca')
   ];
-  m.append(h('section',{class:'ph'},h('div',{class:'cw'},plCover(pl)),h('div',null,
+  const capFile=own?h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,id:'plfile',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)changePlCover(pl,f);}}):null;
+  m.append(h('section',{class:'ph'},h('div',{class:'cw',id:'plcw'},plCover(pl),own?h('label',{class:'plcap',for:'plfile',title:'Escolher foto de capa'},ic('camera'),pl.capa_url?'Trocar capa':'Adicionar capa'):null,capFile),h('div',null,
    h('span',{class:'badge'},ic(own?(pl.publica?'globe':'lock'):'globe'),own?(pl.publica?'Playlist publicada':'Playlist privada'):'Playlist de '+(pl.dono_nome||'alguém')),
    h('h1',null,pl.nome),h('p',{style:'color:var(--mut);margin-bottom:16px'},nMus(pl.musicas.length)),h('div',{class:'row'},acts))));
   if(!pl.musicas.length){m.append(emptyBox('music','Playlist vazia','Vá em Buscar e toque no + de uma música para adicionar aqui.',h('button',{class:'btn pri',onclick:()=>go('buscar')},ic('search'),'Buscar músicas')));return;}
@@ -988,9 +1001,20 @@ function paintResults(){
 function newPl(){
  const inp=h('input',{type:'text',placeholder:'Ex.: Treino pesado',maxlength:'40','aria-label':'Nome da nova playlist'});
  const ok=h('button',{class:'btn pri',type:'submit'},'Criar');
+ let foto=null,prevUrl=null;
+ const pv=h('div',{class:'pv'},plCover({nome:'?',musicas:[]}));
+ const lbl=h('label',{class:'btn',for:'npfile',style:'cursor:pointer'},ic('camera'),'Escolher foto de capa');
+ const tira=h('button',{class:'btn',type:'button',hidden:true,onclick:()=>{foto=null;if(prevUrl)URL.revokeObjectURL(prevUrl);prevUrl=null;pv.replaceChildren(plCover({nome:inp.value||'?',musicas:[]}));tira.hidden=true;}},ic('trash'),'Tirar');
+ const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,id:'npfile',onchange:e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const erro=checkImg(f);if(erro){toast(erro,'bad');return;}
+  foto=f;if(prevUrl)URL.revokeObjectURL(prevUrl);prevUrl=URL.createObjectURL(f);pv.replaceChildren(plCover({nome:inp.value||'?',musicas:[],capa_url:prevUrl}));tira.hidden=false;}});
  openModal(h('h3',null,'Nova playlist'),h('form',{style:'display:grid;gap:14px',onsubmit:async e=>{e.preventDefault();const n=inp.value.trim();if(!n){toast('Dê um nome para a playlist.','bad');inp.focus();return;}
-  ok.disabled=true;try{const r=await DB.create(n);S.mine.unshift(r);closeModal();toast('Playlist “'+n+'” criada!');S.open={id:r.id,own:true};go('pl');}catch(err){toast('Não foi possível criar a playlist.','bad');ok.disabled=false;}}},
-  inp,h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',type:'button',onclick:closeModal},'Cancelar'),ok)));
+  ok.disabled=true;let r;try{r=await DB.create(n);S.mine.unshift(r);}catch(err){toast('Não foi possível criar a playlist.','bad');ok.disabled=false;return;}
+  if(foto){try{await uploadPlCover(r,foto);}catch(err){toast('Playlist criada, mas não deu para enviar a foto. Tente de novo pela página da playlist.','bad');}}
+  if(prevUrl)URL.revokeObjectURL(prevUrl);
+  closeModal();toast('Playlist “'+n+'” criada!');S.open={id:r.id,own:true};go('pl');}},
+  inp,h('div',{class:'capin'},pv,h('div',{style:'display:grid;gap:4px'},h('div',{class:'row'},lbl,tira),h('small',{class:'hint'},'Opcional. JPG, PNG ou WEBP.'))),file,
+  h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn',type:'button',onclick:closeModal},'Cancelar'),ok)));
 }
 function addSheet(t){
  const inp=h('input',{type:'text',placeholder:'Nome da nova playlist',maxlength:'40','aria-label':'Nome da nova playlist'});
@@ -1026,6 +1050,31 @@ async function moveSong(pl,i,d){const a=pl.musicas.slice();[a[i],a[i+d]]=[a[i+d]
  try{const r=await DB.update(pl.id,{musicas:a});Object.assign(pl,r);render();}catch(e){toast('Não foi possível reordenar.','bad');}}
 async function removeSong(pl,i){const t=pl.musicas[i];
  try{const r=await DB.update(pl.id,{musicas:pl.musicas.filter((_,k)=>k!==i)});Object.assign(pl,r);toast('“'+t.titulo+'” removida.');render();}catch(e){toast('Não foi possível remover.','bad');}}
+
+// ---------- Foto de capa da playlist ----------
+function checkImg(f){
+ if(!/^image\/(png|jpe?g|webp)$/.test(f.type))return 'Escolha uma imagem JPG, PNG ou WEBP.';
+ if(f.size>10*1024*1024)return 'A imagem é muito grande (máximo 10 MB).';
+ return null;}
+const plCapaPath=pl=>S.user.id+'/'+pl.id+'.jpg';
+async function uploadPlCover(pl,f){
+ const blob=await squareJpeg(f,600);let url;
+ if(S.demo)url=URL.createObjectURL(blob);
+ else{const path=plCapaPath(pl);
+  const up=await S.sb.storage.from('capas').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(up.error)throw up.error;
+  url=S.sb.storage.from('capas').getPublicUrl(path).data.publicUrl+'?v='+Date.now();}
+ const r=await DB.update(pl.id,{capa_url:url});Object.assign(pl,r);
+}
+async function changePlCover(pl,f){
+ const erro=checkImg(f);if(erro){toast(erro,'bad');return;}
+ const box=$('#plcw');box&&box.classList.add('busy');
+ try{await uploadPlCover(pl,f);toast('Capa da playlist atualizada!');renderSide();render();}
+ catch(e){toast('Não foi possível trocar a capa. Tente outra imagem.','bad');}
+ finally{box&&box.classList.remove('busy');}
+}
+function removePlCover(pl){confirmBox('Remover capa?','A playlist volta a mostrar as capas das músicas.','Remover',async()=>{
+ try{if(!S.demo)await S.sb.storage.from('capas').remove([plCapaPath(pl)]);const r=await DB.update(pl.id,{capa_url:''});Object.assign(pl,r);toast('Capa removida.');renderSide();render();}
+ catch(e){toast('Não foi possível remover a capa.','bad');}});}
 
 // ---------- Foto de perfil ----------
 function squareJpeg(file,size){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
