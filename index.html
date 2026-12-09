@@ -808,7 +808,7 @@ function ytPlayerError(code){
   if(P.ctx&&P.ctx.own)DB.update(P.ctx.pl.id,{musicas:P.ctx.pl.musicas}).catch(()=>{});
   playYT(nv).catch(()=>{if(tok===P.tok){stopAll();playPreview(t,tok);}});return;}
  vidCache.delete(key(t));saveVC();t.videoId='';stopAll();
- const prev=()=>{if(tok!==P.tok)return;stopAll();toast('Esta música não pode ser tocada pelo YouTube aqui. Tocando a prévia.','bad');playPreview(t,tok);};
+ const prev=()=>{if(tok!==P.tok)return;S.ytFalhas=(S.ytFalhas||0)+1;if(S.ytFalhas>=2)S.ytOff=true;stopAll();toast('Esta música não pode ser tocada pelo YouTube aqui. Tocando a prévia.','bad');playPreview(t,tok);};
  // o vídeo guardado parou de funcionar: procura outro uma vez (sem o vídeo ruim) antes de desistir
  if(!t.reBusca&&YOUTUBE_API_KEY){t.reBusca=true;videoId(t).then(nv=>{if(tok===P.tok)return playYT(nv);}).catch(prev);return;}
  prev();
@@ -820,13 +820,13 @@ function makeYT(slot,id,vol){
   events:{onReady:e=>{e.target.setVolume(vol);e.target.playVideo();slot.res&&slot.res();},
   onError:e=>{if(pl.__w){const w=pl.__w;pl.__w=null;w.rej(e.data);return;}if(pl===P.yt)ytPlayerError(e.data);},
   onStateChange:e=>{if(pl.__w&&e.data===1){const w=pl.__w;pl.__w=null;w.res();}
-   if(pl!==P.yt||P.mode!=='yt')return;if(e.data===1)P.playing=true;else if(e.data===2)P.playing=false;else if(e.data===0){P.playing=false;next();}btnState();}}});
+   if(pl!==P.yt||P.mode!=='yt')return;if(e.data===1){P.playing=true;S.ytOff=false;S.ytFalhas=0;}else if(e.data===2)P.playing=false;else if(e.data===0){P.playing=false;next();}btnState();}}});
  slot.pl=pl;slot.ready=new Promise(r=>{slot.res=r;});return pl;
 }
 function ytSlot(pl){return YTS.find(x=>x.pl===pl);}
 function ytShow(pl){for(const x of YTS){const f=x.pl&&x.pl.getIframe&&x.pl.getIframe();if(f)f.classList.toggle('bg',x.pl!==pl);}}
 async function playYT(id){
- await ensureYT();P.mode='yt';$('#yt').classList.add('on');S.ytOff=false;
+ await ensureYT();P.mode='yt';$('#yt').classList.add('on');
  if(!P.yt){const slot=YTS.find(x=>!x.pl)||YTS[0];P.yt=makeYT(slot,id,P.muted?0:+$('#vol').value);await slot.ready;ytShow(P.yt);}
  else{P.yt.setVolume(P.muted?0:+$('#vol').value);P.yt.loadVideoById(id);ytShow(P.yt);}
 }
@@ -861,7 +861,7 @@ async function loadCurrent(){
  if(YOUTUBE_API_KEY&&navigator.onLine!==false){
   try{const id=await videoId(t);if(tok!==P.tok)return;P.loading=false;await playYT(id);return;}
   catch(e){if(tok!==P.tok)return;console.warn('[BeatRank] YouTube falhou:',e);
-   if(!(e&&(e.status||e.silent||/sem vídeo/.test(e.message||''))))S.ytOff=true; // rede sem YouTube
+   if(!/sem vídeo/.test(e&&e.message||''))S.ytOff=true; // YouTube indisponível nesta rede/agora
    if(!(e&&e.silent&&S.ytWarned)){S.ytWarned=true;toast(ytWhyMsg(e),'bad');}}
  }
  return playPreview(t,tok);
@@ -1187,6 +1187,7 @@ function applyVol(){const v=P.muted?0:(+$('#vol').value||0)/100;
 // Liga as duas prévias numa mesa de som (filtro + volume + eco para cada uma)
 function mixGraph(){
  if(M.g)return M.g;const ac=audioCtx();if(!ac)return null;
+ if(ac.state!=='running'){ac.resume().catch(()=>{});return null;} // sem liberação do navegador a mesa ficaria muda
  try{
   const master=ac.createGain();master.connect(ac.destination);
   const ch=[P.audio,P.audio2].map(el=>{
@@ -1206,7 +1207,7 @@ function mixKill(){
  clearTimeout(M.sched);M.sched=0;if(M.busy==='sched')M.busy=false;
  const o=M.out;if(!o)return;M.out=null;clearTimeout(o.tm);
  if(o.kind==='yt'){try{o.pl.stopVideo();}catch(e){}ytShow(P.yt);if(P.yt)P.yt.setVolume(P.muted?0:+$('#vol').value);}
- else{o.el.pause();resetCh(o.ch);const c=chOf(P.audio);if(c){const t=M.g.ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(1,t);c.f.frequency.cancelScheduledValues(t);c.f.type='allpass';}}
+ else{o.el.pause();resetCh(o.ch);applyVol();const c=chOf(P.audio);if(c){const t=M.g.ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(1,t);c.f.frequency.cancelScheduledValues(t);c.f.type='allpass';}}
 }
 // A próxima vira a atual na tela (sem parar o som da que está saindo)
 function commitNext(){
@@ -1256,7 +1257,7 @@ async function mixGoYT(pr){
   else{pl.setVolume(0);pl.loadVideoById(pr.id);}
   ytShow(old);await tocando;
   if(M.prep!==pr||P.yt!==old||!P.playing){try{pl.stopVideo();}catch(e){}M.busy=false;return;}
-  commitNext();P.yt=pl;P.mode='yt';P.playing=true;ytShow(pl);btnState();
+  commitNext();P.yt=pl;P.mode='yt';P.playing=true;ytShow(pl);btnState();mixAviso();
   const t0=performance.now(),o=M.out={kind:'yt',pl:old};
   const step=()=>{if(M.out!==o)return;const x=Math.min(1,(performance.now()-t0)/(F*1000)),v=P.muted?0:+$('#vol').value;
    try{old.setVolume(Math.round(v*Math.cos(x*Math.PI/2)));if(P.yt===pl)pl.setVolume(Math.round(v*Math.sin(x*Math.PI/2)));}catch(e){}
@@ -1271,8 +1272,8 @@ async function mixGoYT(pr){
  M.busy=false;if(M.prep===pr&&pr.ok)M.prep=null;
 }
 function mixGoAudio(pr){
- const g=mixGraph();if(!g){pr.ok=false;pr.fail=true;return;}
- if(g.ac.state!=='running')g.ac.resume().catch(()=>{});
+ const g=mixGraph();
+ if(!g)return mixGoSimples(pr);
  M.busy=true;
  const A=P.audio,B=pr.el,ca=chOf(A),cb=chOf(B),F=mixDur(),dj=M.modo==='dj',now=g.ac.currentTime;
  resetCh(cb);
@@ -1283,7 +1284,7 @@ function mixGoAudio(pr){
  B.currentTime=dj&&pr.anB&&pr.anB.beats.length?pr.anB.beats[0]:0;
  cb.g.gain.setValueAtTime(0,now);
  B.play().catch(()=>{});
- commitNext();P.audio=B;P.audio2=A;P.mode='audio';P.playing=true;btnState();
+ commitNext();P.audio=B;P.audio2=A;P.mode='audio';P.playing=true;btnState();mixAviso();
  const N=64,up=new Float32Array(N),dn=new Float32Array(N);
  for(let i=0;i<N;i++){const x=i/(N-1);up[i]=Math.sin(x*Math.PI/2);dn[i]=Math.cos(x*Math.PI/2);}
  ca.g.gain.cancelScheduledValues(now);ca.g.gain.setValueCurveAtTime(dn,now,F);
@@ -1302,6 +1303,22 @@ function mixGoAudio(pr){
   rateBack(B);},(F+(dj?2.5:0))*1000);
  M.busy=false;M.prep=null;
 }
+// Sem a mesa de som: mistura só pelo volume (e ainda acerta o andamento no modo DJ)
+function mixGoSimples(pr){
+ M.busy=true;const A=P.audio,B=pr.el,F=mixDur(),v=P.muted?0:(+$('#vol').value||0)/100;
+ let rate=1;if(M.modo==='dj'&&pr.anA&&pr.anB){let r=pr.anA.bpm/pr.anB.bpm;if(r>1.5)r/=2;if(r<.67)r*=2;if(Math.abs(r-1)<=.08)rate=r;}
+ B.preservesPitch=true;B.webkitPreservesPitch=true;B.playbackRate=rate;
+ B.currentTime=M.modo==='dj'&&pr.anB&&pr.anB.beats.length?pr.anB.beats[0]:0;B.volume=0;B.play().catch(()=>{});
+ commitNext();P.audio=B;P.audio2=A;P.mode='audio';P.playing=true;btnState();mixAviso();
+ const t0=performance.now(),o=M.out={kind:'audio',el:A,ch:null,tm:0};
+ const step=()=>{if(M.out!==o)return;const x=Math.min(1,(performance.now()-t0)/(F*1000));
+  A.volume=v*Math.cos(x*Math.PI/2);B.volume=v*Math.sin(x*Math.PI/2);
+  if(x<1)o.tm=setTimeout(step,50);else{mixKill();rateBack(B);}};
+ step();M.busy=false;M.prep=null;
+}
+function mixAviso(){const t=curTrack();if(t)toast((M.modo==='dj'?'Mixando (DJ) com “':'Mixando com “')+t.titulo+'”');}
+// O navegador só libera a mesa de som depois de um clique: aproveita qualquer clique com o Mix ligado
+document.addEventListener('pointerdown',()=>{if(M.modo==='off')return;const ac=audioCtx();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});},{capture:true});
 // Volta o andamento ao normal aos poucos depois da mistura
 function rateBack(el){const step=()=>{if(el!==P.audio||Math.abs(el.playbackRate-1)<.002){if(el===P.audio)el.playbackRate=1;return;}
  el.playbackRate+=(1-el.playbackRate)*.15;setTimeout(step,200);};step();}
