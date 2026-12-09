@@ -103,6 +103,7 @@ button.tp{cursor:pointer}
   <nav class="nav" aria-label="Menu principal">
     <button data-v="explorar" data-i="home"><span>Início</span></button>
     <button data-v="buscar" data-i="search"><span>Buscar</span></button>
+    <button data-v="samples" data-i="disc" class="dsk"><span>Samples</span></button>
     <button data-v="lib" data-i="lib"><span>Biblioteca</span></button>
     <button data-v="jogar" data-i="game"><span>Jogar</span><b class="pill">+pts</b></button>
     <button data-v="ranking" data-i="trophy"><span>Ranking</span></button>
@@ -150,7 +151,7 @@ button.tp{cursor:pointer}
 .ib:active:not(:disabled){transform:scale(.9)}
 .ib:disabled{opacity:.3;cursor:not-allowed}
 .ib .ic{width:20px;height:20px}
-input[type=text],input[type=email],input[type=password],input[type=search]{width:100%;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);font-size:16px;transition:border-color .2s,box-shadow .2s,background .2s}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=url]{width:100%;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);font-size:16px;transition:border-color .2s,box-shadow .2s,background .2s}
 input:hover:not([type=range]){background:var(--s2)}
 input::placeholder{color:var(--dim)}
 label{display:grid;gap:6px;font-weight:600;font-size:14px}
@@ -344,6 +345,17 @@ body.hp .pb{transform:none}
 #ytp,.yt iframe{display:block;width:240px;height:200px;border:0}
 .yt iframe.bg{position:absolute;right:0;bottom:0;opacity:0;pointer-events:none}
 .mixb.on,.ritb.on{color:var(--pk)}
+.smin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin:8px 0 16px}
+.smdrop{display:grid;justify-items:center;align-content:center;gap:6px;text-align:center;min-height:190px;padding:20px;border:2px dashed var(--line2);border-radius:20px;background:var(--s1);cursor:pointer;transition:border-color .2s,background .2s}
+.smdrop:hover,.smdrop.on{border-color:#e879f9;background:#e879f914}
+.smdrop small{color:var(--mut);font-size:13px}
+.smor{display:grid;gap:6px;align-content:center}
+.smor .sbar{margin:0 0 8px}
+.smhead{display:flex;align-items:center;gap:14px}
+.smhead .cv{width:72px;height:72px;border-radius:14px;font-size:28px}
+.smhead .tt b{font-size:22px;white-space:normal}
+#smres a{color:var(--pk)}
+@media(max-width:760px){.smin{grid-template-columns:minmax(0,1fr)}.smdrop{min-height:140px}}
 .mixopts{display:grid;gap:8px}
 .mixo{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);transition:background .2s,border-color .2s}
 .mixo small{color:var(--mut);font-size:13px}
@@ -538,6 +550,9 @@ const I={
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',
  mix:'<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c5 0 7-10 12-10h3"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+ disc:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5"/>',
+ upload:'<path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
  pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
@@ -1032,7 +1047,8 @@ function paintRit(){
   const dots=h('div',{class:'rdots',id:'rdots','aria-hidden':'true'},[0,1,2,3].map(()=>h('i')));
   const cv=newCanvas('rcv');R.cv=cv;
   box.replaceChildren(head,pulse,dots,cv,h('p',{class:'hint',id:'rhint',style:'text-align:center'},ritHint(an)),
-   h('button',{class:'btn pri',style:'justify-self:center;align-self:center',disabled:!!R.err,onclick:()=>{setRitTab('jogar');}},ic('game'),'Jogar no ritmo desta música'));
+   h('button',{class:'btn pri',style:'justify-self:center;align-self:center',disabled:!!R.err,onclick:()=>{setRitTab('jogar');}},ic('game'),'Jogar no ritmo desta música'),
+   h('button',{class:'btn',style:'justify-self:center;align-self:center',onclick:()=>{smVer({titulo:t.titulo,artista:t.artista,capa:t.capa});if(!bigScreen())closeRit();}},ic('disc'),'Descobrir os samples'));
   return;
  }
  const g=R.game&&R.game.key===key(t)?R.game:null;
@@ -1389,7 +1405,7 @@ const VIEWS={
   m.append(h('div',{class:'list'},HOT.map((t,i)=>trackRow(t,()=>playQueue(HOT,i,null),{n:i+1}))));
  },
  buscar(m){
-  m.append(h('h1',{class:'pt'},'Buscar'));
+  m.append(h('div',{class:'row',style:'justify-content:space-between;margin-bottom:6px'},h('h1',{class:'pt',style:'margin:0'},'Buscar'),h('button',{class:'btn',onclick:()=>go('samples')},ic('disc'),'Descobrir samples')));
   const inp=h('input',{type:'search',placeholder:'Música ou artista…','aria-label':'Buscar música ou artista',value:S.q});
   m.append(h('form',{class:'sbar',onsubmit:e=>{e.preventDefault();doSearch(inp.value.trim());}},h('div',{class:'sfield'},ic('search'),inp),h('button',{class:'btn pri',type:'submit'},'Buscar')));
   m.append(h('p',{class:'hint',style:'margin:4px 0 10px'},'Artistas para explorar'));
@@ -1489,6 +1505,209 @@ function paintResults(){
   box.prepend(h('p',{class:'hint',style:'margin:0 0 6px'},list.length+(list.length===1?' música encontrada':' músicas encontradas')+(S.fromYt?' no YouTube':'')));
   if(ytOk()&&!S.fromYt)box.append(h('div',{class:'empty',style:'margin-top:18px;padding:22px 16px'},h('b',{style:'font-size:16px'},'Não achou a música que queria?'),h('p',null,'Algumas músicas não estão no catálogo principal. Procure direto no YouTube.'),ytBtn()));}
 }
+
+// ---------- Descobrir samples ----------
+// Os dados vêm do MusicBrainz (base aberta e colaborativa de música).
+// A música é identificada pela busca, por um link (YouTube, YouTube Music, Spotify, SoundCloud,
+// Apple Music, Deezer) ou pelas etiquetas / nome do arquivo arrastado.
+const SM={q:'',cand:[],v:{st:'idle'},tok:0};
+const SM_CACHE='br_samples_v1';
+function smCache(){try{return JSON.parse(localStorage.getItem(SM_CACHE)||'{}');}catch(e){return {};}}
+let mbLast=0;
+// O MusicBrainz aceita 1 consulta por segundo: as consultas esperam a vez
+async function mb(path){
+ for(let i=0;i<5;i++){
+  const w=mbLast+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));mbLast=Date.now();
+  let r;try{r=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json');}
+  catch(e){await new Promise(r=>setTimeout(r,1500));continue;}
+  if(r.ok)return r.json();if(r.status===404||r.status===400)return null;
+  await new Promise(res=>setTimeout(res,1500*(i+1)));
+ }
+ throw new Error('A base de samples está ocupada agora. Tente de novo em alguns segundos.');
+}
+const luc=s=>String(s||'').replace(/([+\-!(){}\[\]^"~*?:\\\/&|])/g,'\\$1');
+function limpaTitulo(t){return String(t||'')
+ .replace(/\s*[\(\[][^)\]]*(official|oficial|clipe|video|vídeo|audio|áudio|lyric|letra|visualizer|\bhd\b|4k|remaster|ao vivo|live)[^)\]]*[\)\]]/gi,'')
+ .replace(/\s*[|｜].*$/,'').replace(/\s+[\(\[]?(ft\.?|feat\.?|part\.?)\s.*$/i,'').trim();}
+const acNome=ac=>(ac||[]).map(c=>c.name+(c.joinphrase||'')).join('').trim();
+async function findSamples(artista,titulo,onProg){
+ const k=norm(artista)+'|'+norm(titulo),cache=smCache();
+ if(cache[k]&&Date.now()-cache[k].at<7*864e5)return cache[k].d;
+ const tl=limpaTitulo(titulo)||titulo;
+ let s=await mb('recording?limit=25&query='+encodeURIComponent(`recording:"${luc(tl)}"`+(artista?` AND artist:"${luc(artista)}"`:'')));
+ let recs=(s&&s.recordings||[]).filter(r=>r.score>=70);
+ if(!recs.length){s=await mb('recording?limit=15&query='+encodeURIComponent(luc(tl)+' '+luc(artista)));recs=(s&&s.recordings||[]).filter(r=>r.score>=60);}
+ // olha primeiro as gravações "originais" (sem ao vivo, remix etc.)
+ const ruim=/live|ao vivo|remix|edit|instrumental|a ?cap+el+a|karaok|cover|demo|version|versão|slowed|sped/i;
+ recs.sort((a,b)=>(ruim.test(a.disambiguation||'')-ruim.test(b.disambiguation||''))||(b.score-a.score));
+ const top=recs.slice(0,8),usa=new Map(),por=new Map();
+ const achado=top[0]?{titulo:top[0].title,artista:acNome(top[0]['artist-credit'])}:null;
+ for(let i=0;i<top.length;i++){
+  onProg&&onProg(i+1,top.length);
+  const d=await mb(`recording/${top[i].id}?inc=recording-rels+artist-credits`);if(!d)continue;
+  for(const rl of d.relations||[]){
+   if(rl.type!=='samples material'||!rl.recording)continue;
+   const it={titulo:rl.recording.title,artista:acNome(rl.recording['artist-credit'])};
+   (rl.direction==='backward'?por:usa).set(norm(it.artista)+'|'+norm(it.titulo),it);
+  }
+  if((usa.size||por.size)&&i>=2)break; // já achou nas versões principais
+ }
+ const out={achado,usa:[...usa.values()],por:[...por.values()].slice(0,40),olhou:top.length};
+ try{cache[k]={at:Date.now(),d:out};const ks=Object.keys(cache);if(ks.length>200)delete cache[ks[0]];localStorage.setItem(SM_CACHE,JSON.stringify(cache));}catch(e){}
+ return out;
+}
+// "Artista - Música (Official Video)" -> {artista, titulo}
+function partes(t,autor){
+ t=String(t||'');const m=t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+ if(m)return {artista:m[1].trim(),titulo:limpaTitulo(m[2])};
+ return {artista:String(autor||'').replace(/\s*-\s*Topic$/i,'').replace(/(VEVO|Official|Oficial)$/i,'').trim(),titulo:limpaTitulo(t)};
+}
+async function idLink(txt){
+ let u;try{u=new URL(String(txt).trim());}catch(e){throw new Error('Esse link não parece válido. Copie o endereço completo da música.');}
+ const host=u.hostname.replace(/^(www|m)\./,'');
+ const json=async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Não consegui abrir esse link. Ele é público?');return r.json();};
+ if(/(^|\.)youtube\.com$|^youtu\.be$/.test(host)){const j=await json('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u.href));return partes(j.title,j.author_name);}
+ if(/(^|\.)spotify\.com$/.test(host)){const j=await json('https://open.spotify.com/oembed?url='+encodeURIComponent(u.href));return {titulo:limpaTitulo(j.title),artista:''};}
+ if(/(^|\.)soundcloud\.com$/.test(host)){const j=await json('https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(u.href));
+  const m=String(j.title||'').match(/^(.*) by (.*)$/);return m?partes(m[1],m[2]):partes(j.title,j.author_name);}
+ if(/(^|\.)apple\.com$/.test(host)){const id=u.searchParams.get('i')||(u.pathname.match(/(\d{5,})\/?$/)||[])[1];
+  if(id){const d=await itunesRaw('https://itunes.apple.com/lookup?country=BR&id='+id);const x=(d.results||[]).find(r=>r.trackName);if(x)return {titulo:x.trackName,artista:x.artistName,capa:(x.artworkUrl100||'').replace('100x100bb','400x400bb')};}}
+ if(/(^|\.)deezer\.com$/.test(host)){const id=(u.pathname.match(/track\/(\d+)/)||[])[1];
+  if(id){const d=await jsonp('https://api.deezer.com/track/'+id+'?output=jsonp');if(d&&d.title)return {titulo:d.title,artista:d.artist&&d.artist.name||''};}}
+ throw new Error('Não reconheci esse link. Use um link de música do YouTube, Spotify, SoundCloud, Apple Music ou Deezer.');
+}
+// ----- Etiquetas do arquivo (MP3 / M4A / FLAC / OGG) -----
+function txtDec(b,enc){try{return new TextDecoder(enc).decode(b).replace(/\0+$/g,'').replace(/\0/g,'').trim();}catch(e){return '';}}
+function id3(b){
+ if(b[0]!==73||b[1]!==68||b[2]!==51)return null;const v=b[3],flags=b[5];
+ const tam=(b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|(b[9]&127);let p=10;const fim=Math.min(b.length,10+tam),o={};
+ if(flags&64){const ext=v===4?((b[10]&127)<<21|(b[11]&127)<<14|(b[12]&127)<<7|(b[13]&127)):(b[10]<<24|b[11]<<16|b[12]<<8|b[13])+4;p+=ext;}
+ while(p+(v===2?6:10)<fim){
+  let id,sz,hd;
+  if(v===2){id=String.fromCharCode(b[p],b[p+1],b[p+2]);sz=b[p+3]<<16|b[p+4]<<8|b[p+5];hd=6;}
+  else{id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);sz=v===4?((b[p+4]&127)<<21|(b[p+5]&127)<<14|(b[p+6]&127)<<7|(b[p+7]&127)):(b[p+4]<<24|b[p+5]<<16|b[p+6]<<8|b[p+7]);hd=10;}
+  if(!/^[A-Z0-9]{3,4}$/.test(id)||sz<=0)break;
+  const d=b.subarray(p+hd,p+hd+sz);
+  if(/^(TIT2|TT2|TPE1|TP1)$/.test(id)&&d.length>1){const e=d[0],r=d.subarray(1);
+   const s=e===0?txtDec(r,'latin1'):e===3?txtDec(r,'utf-8'):e===2?txtDec(r,'utf-16be'):txtDec(r,'utf-16');
+   if(/TIT2|TT2/.test(id))o.titulo=s;else o.artista=s.split('/')[0];}
+  p+=hd+sz;
+ }
+ return o.titulo?o:null;
+}
+function achaBytes(b,pat,de){outer:for(let i=de||0;i<=b.length-pat.length;i++){for(let j=0;j<pat.length;j++)if(b[i+j]!==pat[j])continue outer;return i;}return -1;}
+function mp4Tag(b,nome){
+ const pat=[169,...[...nome].map(c=>c.charCodeAt(0))];const i=achaBytes(b,pat);if(i<0)return '';
+ const dpos=achaBytes(b,[100,97,116,97],i);if(dpos<0||dpos-i>16)return '';
+ const sz=b[dpos-4]<<24|b[dpos-3]<<16|b[dpos-2]<<8|b[dpos-1];return txtDec(b.subarray(dpos+12,dpos-4+sz),'utf-8');
+}
+function vorbis(b,campo){
+ const pat=[...campo+'='].map(c=>c.charCodeAt(0));
+ for(const p of [pat,pat.map(x=>x>=65&&x<=90?x+32:x)]){const i=achaBytes(b,p);if(i>=4){const n=b[i-4]|b[i-3]<<8|b[i-2]<<16|b[i-1]<<24;if(n>p.length&&n<2000)return txtDec(b.subarray(i+p.length,i+n),'utf-8');}}
+ return '';
+}
+async function lerTags(f){
+ const ler=async(a,z)=>new Uint8Array(await f.slice(a,z).arrayBuffer());
+ const ini=await ler(0,Math.min(f.size,1024*1024));
+ const i3=id3(ini);if(i3)return i3;
+ for(const b of [ini,f.size>1024*1024?await ler(Math.max(0,f.size-1024*1024),f.size):null]){
+  if(!b)continue;
+  const t=mp4Tag(b,'nam');if(t)return {titulo:t,artista:mp4Tag(b,'ART')};
+  const v=vorbis(b,'TITLE');if(v)return {titulo:v,artista:vorbis(b,'ARTIST')};
+ }
+ return null;
+}
+async function idArquivo(f){
+ if(f.type&&!/^audio\/|^video\/(mp4|ogg|webm)/.test(f.type)&&!/\.(mp3|m4a|aac|flac|ogg|opus|wav|wma)$/i.test(f.name))throw new Error('Esse arquivo não parece ser de música.');
+ const t=await lerTags(f).catch(()=>null);
+ if(t&&t.titulo)return {titulo:limpaTitulo(t.titulo)||t.titulo,artista:t.artista||'',fonte:'etiquetas do arquivo'};
+ const nome=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/^\s*\d{1,3}\s*[-.)]\s*/,'');
+ return Object.assign(partes(nome,''),{fonte:'nome do arquivo'});
+}
+// ----- Fluxo -----
+async function smIdentificado(alvo){
+ // completa com a busca do catálogo (capa e, se faltar, o artista) e mostra alternativas
+ let c=[];try{c=await itunes(((alvo.artista||'')+' '+alvo.titulo).trim(),6);}catch(e){}
+ SM.cand=c;
+ if(!alvo.artista&&c[0]){alvo.artista=c[0].artista;alvo.titulo=c[0].titulo;alvo.capa=c[0].capa;}
+ else if(c[0]&&norm(c[0].titulo).includes(norm(alvo.titulo).slice(0,12)))alvo.capa=alvo.capa||c[0].capa;
+ if(!alvo.artista&&!alvo.titulo)throw new Error('Não consegui descobrir qual é a música.');
+ smVer(alvo);
+}
+async function smDoLink(txt){
+ if(!String(txt||'').trim()){toast('Cole o link da música.','bad');return;}
+ const tok=++SM.tok;SM.v={st:'load',msg:'Lendo o link…'};paintSm();
+ try{const a=await idLink(txt);if(tok!==SM.tok)return;await smIdentificado(a);}
+ catch(e){if(tok!==SM.tok)return;SM.v={st:'err',msg:e.message||'Não deu para ler esse link.'};paintSm();}
+}
+async function smDoArquivo(f){
+ const tok=++SM.tok;SM.v={st:'load',msg:'Lendo o arquivo “'+f.name+'”…'};paintSm();
+ try{const a=await idArquivo(f);if(tok!==SM.tok)return;await smIdentificado(a);}
+ catch(e){if(tok!==SM.tok)return;SM.v={st:'err',msg:e.message||'Não deu para ler esse arquivo.'};paintSm();}
+}
+async function smBusca(q){
+ SM.q=q;if(!q)return;const box=$('#smcand');if(box)box.replaceChildren(h('p',{class:'hint'},'Buscando…'));
+ try{SM.cand=await itunes(q,8);}catch(e){SM.cand=[];}
+ SM.v={st:'idle'};paintSm();
+}
+async function smVer(alvo){
+ if(S.view!=='samples')go('samples');
+ const tok=++SM.tok;SM.v={st:'load',alvo,msg:'Procurando os samples…'};paintSm();
+ const box=$('#smres');box&&box.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const d=await findSamples(alvo.artista,alvo.titulo,(i,n)=>{if(tok!==SM.tok)return;SM.v.msg=`Consultando a base de samples (${i} de ${n})…`;const p=$('#smprog');if(p)p.textContent=SM.v.msg;});
+  if(tok!==SM.tok)return;SM.v={st:'ok',alvo,d};
+ }catch(e){if(tok!==SM.tok)return;SM.v={st:'err',alvo,msg:e.message||'Não deu para consultar a base agora.'};}
+ paintSm();
+}
+function smLista(lista){
+ const tracks=lista.map(x=>T(x.titulo,x.artista));
+ return h('div',{class:'list'},tracks.map((t,i)=>trackRow(t,()=>playQueue(tracks,i,null),{extra:h('button',{class:'btn',style:'min-height:36px;padding:0 12px;font-size:13px',onclick:()=>smVer({titulo:t.titulo,artista:t.artista}),title:'Ver os samples desta música'},ic('disc'),'Samples')})));
+}
+function paintSm(){
+ const cbox=$('#smcand'),box=$('#smres');if(!box)return;
+ if(cbox){cbox.replaceChildren();
+  if(SM.cand.length){cbox.append(h('p',{class:'hint',style:'margin:4px 0'},SM.v.st==='idle'?'Escolha a música:':'Não é essa? Escolha outra:'));
+   SM.cand.forEach((t,i)=>cbox.append(trackRow(t,()=>playQueue(SM.cand,i,null),{extra:h('button',{class:'btn pri',style:'min-height:36px;padding:0 12px;font-size:13px',onclick:()=>smVer(t)},ic('disc'),'Ver samples')})));}}
+ const v=SM.v;box.replaceChildren();
+ if(v.st==='idle')return;
+ const head=v.alvo?h('div',{class:'smhead'},cover(v.alvo),h('div',{class:'tt'},h('small',null,'Samples de'),h('b',null,v.alvo.titulo),h('small',null,v.alvo.artista||'artista desconhecido'))):null;
+ if(v.st==='load'){box.append(h('section',{class:'psec'},head,h('div',{class:'row'},eqm(),h('p',{class:'hint',id:'smprog'},v.msg))));return;}
+ if(v.st==='err'){box.append(h('section',{class:'psec'},head,h('p',{class:'err'},v.msg),v.alvo?h('button',{class:'btn',style:'justify-self:start',onclick:()=>smVer(v.alvo)},'Tentar de novo'):null));return;}
+ const d=v.d,q=encodeURIComponent(((v.alvo.artista||'')+' '+v.alvo.titulo).trim());
+ const sec=h('section',{class:'psec'},head);
+ if(!d.achado)sec.append(h('p',{class:'hint'},'Essa música não está registrada na base de samples.'));
+ else if(norm(d.achado.titulo)!==norm(v.alvo.titulo)||!norm(d.achado.artista).includes(norm(v.alvo.artista).slice(0,6)))
+  sec.append(h('p',{class:'hint',style:'font-size:13px'},'Encontrada na base como “'+d.achado.titulo+'”, de '+d.achado.artista+'.'));
+ sec.append(h('h2',null,'Samples usados nesta música'));
+ sec.append(d.usa.length?smLista(d.usa):h('p',{class:'hint'},'Nenhum sample registrado para esta música.'));
+ if(d.por.length)sec.append(h('h2',{style:'margin-top:10px'},'Músicas que samplearam esta'),smLista(d.por));
+ sec.append(h('p',{class:'hint',style:'font-size:13px;margin-top:6px'},'Dados do MusicBrainz, uma base aberta e colaborativa: nem toda música tem os samples registrados. ',
+  h('a',{href:'https://www.whosampled.com/search/?q='+q,target:'_blank',rel:'noopener'},'Procurar também no WhoSampled'),' · ',
+  h('a',{href:'https://musicbrainz.org/search?type=recording&query='+q,target:'_blank',rel:'noopener'},'Ver no MusicBrainz')));
+ box.append(sec);
+}
+VIEWS.samples=function(m){
+ m.append(h('h1',{class:'pt'},'Descobrir samples'),h('p',{class:'sub'},'Descubra de quais músicas saíram os samples de uma faixa e quem sampleou ela. Arraste o arquivo, cole um link ou busque a música.'));
+ const file=h('input',{type:'file',accept:'audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav',hidden:true,id:'smfile',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)smDoArquivo(f);}});
+ const drop=h('label',{class:'smdrop',for:'smfile'},h('span',{class:'halo'},ic('upload')),h('b',null,'Arraste o arquivo da música aqui'),h('small',null,'ou clique para escolher (MP3, M4A, FLAC, OGG)'),file);
+ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on');});
+ drop.addEventListener('dragleave',()=>drop.classList.remove('on'));
+ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');const f=e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)smDoArquivo(f);else{const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(u)smDoLink(u);}});
+ const link=h('input',{type:'url',placeholder:'Link do YouTube, Spotify, SoundCloud…','aria-label':'Link da música'});
+ const q=h('input',{type:'search',placeholder:'Nome da música ou artista…','aria-label':'Buscar a música',value:SM.q});
+ m.append(h('div',{class:'smin'},drop,h('div',{class:'smor'},
+  h('label',{class:'hint'},'Cole um link'),
+  h('form',{class:'sbar',onsubmit:e=>{e.preventDefault();smDoLink(link.value);}},h('div',{class:'sfield'},ic('link'),link),h('button',{class:'btn pri',type:'submit'},'Identificar')),
+  h('label',{class:'hint'},'Ou busque a música'),
+  h('form',{class:'sbar',onsubmit:e=>{e.preventDefault();smBusca(q.value.trim());}},h('div',{class:'sfield'},ic('search'),q),h('button',{class:'btn',type:'submit'},'Buscar')))),
+  h('div',{id:'smcand',class:'list',style:'margin-bottom:14px'}),h('div',{id:'smres'}));
+ paintSm();
+};
+// Soltar um arquivo fora da caixa não pode abrir o arquivo no lugar do site
+window.addEventListener('dragover',e=>{if(S.view==='samples')e.preventDefault();});
+window.addEventListener('drop',e=>{if(S.view!=='samples')return;e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)smDoArquivo(f);});
 
 // ---------- Ações de playlist ----------
 function newPl(){
