@@ -342,6 +342,14 @@ body.hp .pb{transform:none}
 .yh{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 12px;font-size:13px;color:var(--mut);background:#18181b}
 .yh .ib{width:34px;height:34px}
 #ytp,.yt iframe{display:block;width:240px;height:200px;border:0}
+.yt iframe.bg{position:absolute;right:0;bottom:0;opacity:0;pointer-events:none}
+.mixb.on,.ritb.on{color:var(--pk)}
+.mixopts{display:grid;gap:8px}
+.mixo{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);transition:background .2s,border-color .2s}
+.mixo small{color:var(--mut);font-size:13px}
+.mixo[aria-pressed=true]{border-color:#e879f9;background:#e879f91a}
+.mixo[aria-pressed=true] b{color:var(--pk)}
+
 @media(max-width:760px){
  body.hp{--pb:76px}
  .pb{display:none}
@@ -379,7 +387,7 @@ body.hp .pb{transform:none}
     <div class="btns"><button class="ib" data-a="prev" aria-label="Anterior"></button><button class="big" data-a="play" aria-label="Tocar ou pausar"></button><button class="ib" data-a="next" aria-label="Próxima"></button></div>
     <div class="prog"><span data-t="cur">0:00</span><input type="range" class="range" data-a="seek" min="0" max="1000" value="0" aria-label="Posição da música"><span data-t="dur">0:00</span></div>
   </div>
-  <div class="pr"><span class="pn" id="pnext"></span><button class="ib ritb" aria-label="Ritmo da música" title="Ritmo da música e minijogo" aria-pressed="false"></button><button class="ib" id="mute" aria-label="Silenciar"></button><input type="range" class="range" id="vol" min="0" max="100" value="80" aria-label="Volume" style="--pct:80%"></div>
+  <div class="pr"><span class="pn" id="pnext"></span><button class="ib mixb" aria-label="Modo Mix: transições entre as músicas" title="Modo Mix (transições)" aria-pressed="false"></button><button class="ib ritb" aria-label="Ritmo da música" title="Ritmo da música e minijogo" aria-pressed="false"></button><button class="ib" id="mute" aria-label="Silenciar"></button><input type="range" class="range" id="vol" min="0" max="100" value="80" aria-label="Volume" style="--pct:80%"></div>
 </div>
 <div class="mini" id="mini">
   <div class="in"><button class="op" id="mop" aria-label="Abrir player"><span id="mcv"></span><div class="tt"><b id="mtit"></b><small id="mart"></small></div></button>
@@ -388,7 +396,7 @@ body.hp .pb{transform:none}
 </div>
 <div class="full" id="full" hidden>
   <div class="bgc" id="fbg" aria-hidden="true"></div>
-  <div class="fh"><button class="ib" id="fclose" aria-label="Minimizar player"></button><p>Tocando agora</p><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="ib ritb" aria-label="Ritmo da música" aria-pressed="false"></button><button class="ib" id="fadd" aria-label="Adicionar à playlist"></button></div></div>
+  <div class="fh"><button class="ib" id="fclose" aria-label="Minimizar player"></button><p>Tocando agora</p><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="ib mixb" aria-label="Modo Mix: transições entre as músicas" aria-pressed="false"></button><button class="ib ritb" aria-label="Ritmo da música" aria-pressed="false"></button><button class="ib" id="fadd" aria-label="Adicionar à playlist"></button></div></div>
   <div class="fb2">
     <div class="cvw" id="fcv"></div>
     <div class="tt"><b id="ftit"></b><small id="fart"></small></div>
@@ -443,7 +451,7 @@ body.ritopen .yt{right:356px}
   <div class="rh"><b>Ritmo</b><div class="rtabs"><button type="button" data-rt="ouvir" aria-pressed="true">Só ouvir</button><button type="button" data-rt="jogar" aria-pressed="false">Jogar</button></div><button class="ib" id="ritx" aria-label="Fechar o painel de ritmo" title="Fechar"></button></div>
   <div class="rb" id="ritbody"></div>
 </aside>
-<div class="yt" id="yt"><div class="yh"><span>Tocando pelo YouTube</span><button class="ib" id="ytx" aria-label="Fechar vídeo"></button></div><div id="ytp"></div></div>
+<div class="yt" id="yt"><div class="yh"><span>Tocando pelo YouTube</span><button class="ib" id="ytx" aria-label="Fechar vídeo"></button></div><div id="ytp"></div><div id="ytp2"></div></div>
 
 <style>
 .auth{position:fixed;inset:0;z-index:90;background:radial-gradient(40rem 30rem at 15% 0%,#8b5cf640,transparent 60%),radial-gradient(40rem 30rem at 100% 100%,#fb923c26,transparent 60%),var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
@@ -529,6 +537,7 @@ const I={
  chev:'<path d="M6 9l6 6 6-6"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',
+ mix:'<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c5 0 7-10 12-10h3"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>',
  pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
@@ -804,30 +813,47 @@ function ytPlayerError(code){
  if(!t.reBusca&&YOUTUBE_API_KEY){t.reBusca=true;videoId(t).then(nv=>{if(tok===P.tok)return playYT(nv);}).catch(prev);return;}
  prev();
 }
+// Dois players do YouTube: o ativo (P.yt) e um reserva, usado para misturar a próxima música no Modo Mix.
+const YTS=[{el:'ytp',pl:null,ready:null},{el:'ytp2',pl:null,ready:null}];
+function makeYT(slot,id,vol){
+ const pl=new YT.Player(slot.el,{width:'240',height:'200',videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},
+  events:{onReady:e=>{e.target.setVolume(vol);e.target.playVideo();slot.res&&slot.res();},
+  onError:e=>{if(pl.__w){const w=pl.__w;pl.__w=null;w.rej(e.data);return;}if(pl===P.yt)ytPlayerError(e.data);},
+  onStateChange:e=>{if(pl.__w&&e.data===1){const w=pl.__w;pl.__w=null;w.res();}
+   if(pl!==P.yt||P.mode!=='yt')return;if(e.data===1)P.playing=true;else if(e.data===2)P.playing=false;else if(e.data===0){P.playing=false;next();}btnState();}}});
+ slot.pl=pl;slot.ready=new Promise(r=>{slot.res=r;});return pl;
+}
+function ytSlot(pl){return YTS.find(x=>x.pl===pl);}
+function ytShow(pl){for(const x of YTS){const f=x.pl&&x.pl.getIframe&&x.pl.getIframe();if(f)f.classList.toggle('bg',x.pl!==pl);}}
 async function playYT(id){
- await ensureYT();P.mode='yt';$('#yt').classList.add('on');
- if(!P.yt){await new Promise(res=>{P.yt=new YT.Player('ytp',{width:'240',height:'200',videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},
-  events:{onReady:e=>{e.target.setVolume(P.muted?0:+$('#vol').value);e.target.playVideo();res();},
-  onError:e=>ytPlayerError(e.data),
-  onStateChange:e=>{if(P.mode!=='yt')return;if(e.data===1)P.playing=true;else if(e.data===2)P.playing=false;else if(e.data===0){P.playing=false;next();}btnState();}}});});}
- else P.yt.loadVideoById(id);
+ await ensureYT();P.mode='yt';$('#yt').classList.add('on');S.ytOff=false;
+ if(!P.yt){const slot=YTS.find(x=>!x.pl)||YTS[0];P.yt=makeYT(slot,id,P.muted?0:+$('#vol').value);await slot.ready;ytShow(P.yt);}
+ else{P.yt.setVolume(P.muted?0:+$('#vol').value);P.yt.loadVideoById(id);ytShow(P.yt);}
 }
 
 // ---------- Player ----------
-const P={queue:[],i:-1,mode:null,audio:new Audio(),yt:null,playing:false,ctx:null,acc:0,sim:{t:0,d:30},tok:0,drag:false,muted:false};
-P.audio.volume=.8;
-P.audio.addEventListener('play',()=>{if(P.mode==='audio'){P.playing=true;btnState();}});
-P.audio.addEventListener('pause',()=>{if(P.mode==='audio'){P.playing=false;btnState();}});
-P.audio.addEventListener('ended',()=>{if(P.mode!=='audio')return;if(R.game&&R.game.st==='play')finishRit();else next();});
-function stopAll(){P.audio.pause();if(P.yt&&P.yt.stopVideo)P.yt.stopVideo();$('#yt').classList.remove('on');P.playing=false;P.mode=null;}
-function pauseMain(){if(P.mode==='audio')P.audio.pause();else if(P.mode==='yt'&&P.yt&&P.yt.pauseVideo)P.yt.pauseVideo();P.playing=false;btnState();}
+// crossOrigin deixa o Modo Mix aplicar efeitos nas prévias (a Apple libera o acesso)
+function mkAudio(){const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';a.volume=.8;return a;}
+const P={queue:[],i:-1,mode:null,audio:mkAudio(),audio2:mkAudio(),yt:null,playing:false,ctx:null,acc:0,sim:{t:0,d:30},tok:0,drag:false,muted:false};
+for(const el of [P.audio,P.audio2]){
+ el.addEventListener('play',()=>{if(M.g&&M.g.ac.state!=='running')M.g.ac.resume().catch(()=>{});if(el===P.audio&&P.mode==='audio'){P.playing=true;btnState();}});
+ el.addEventListener('pause',()=>{if(el===P.audio&&P.mode==='audio'){P.playing=false;btnState();}});
+ el.addEventListener('ended',()=>{if(el!==P.audio||P.mode!=='audio')return;if(R.game&&R.game.st==='play')finishRit();else next();});
+ // se algum endereço de prévia não liberar o acesso, toca do jeito normal (sem efeitos)
+ el.addEventListener('error',()=>{if(el.crossOrigin&&!M.g&&el.src&&!el.src.startsWith('data:')){const u=el.src;el.removeAttribute('crossorigin');el.src=u;if(el===P.audio&&P.mode==='audio')el.play().catch(()=>{});}});
+}
+function stopAll(){mixKill();M.prep=null;P.audio.pause();if(P.yt&&P.yt.stopVideo)P.yt.stopVideo();$('#yt').classList.remove('on');P.playing=false;P.mode=null;}
+function pauseMain(){mixKill();if(P.mode==='audio')P.audio.pause();else if(P.mode==='yt'&&P.yt&&P.yt.pauseVideo)P.yt.pauseVideo();P.playing=false;btnState();}
 function playQueue(list,i,ctx){P.queue=list;P.i=i;P.ctx=ctx||null;loadCurrent();}
 function curTrack(){return P.queue[P.i];}
+function paintTrack(t){
+ $('#pcv').replaceChildren(cover(t));$('#mcv').replaceChildren(cover(t));$('#fcv').replaceChildren(cover(t));$('#fbg').replaceChildren(cover(t));
+ for(const [a,b] of [['#ptit','#part'],['#mtit','#mart'],['#ftit','#fart']]){$(a).textContent=t.titulo;$(b).textContent=t.artista;}
+}
 async function loadCurrent(){
  const t=curTrack();if(!t)return;const tok=++P.tok;
  stopAll();document.body.classList.add('hp');
- $('#pcv').replaceChildren(cover(t));$('#mcv').replaceChildren(cover(t));$('#fcv').replaceChildren(cover(t));$('#fbg').replaceChildren(cover(t));
- for(const [a,b] of [['#ptit','#part'],['#mtit','#mart'],['#ftit','#fart']]){$(a).textContent=t.titulo;$(b).textContent=t.artista;}
+ paintTrack(t);
  P.loading=true;paintProg(0,0);markPlaying();btnState();
  if(R.want===key(t)){R.want='';P.loading=false;startRitGame();return;}
  R.want='';R.game=null;if(R.tab==='jogar')R.tab='ouvir';
@@ -835,6 +861,7 @@ async function loadCurrent(){
  if(YOUTUBE_API_KEY&&navigator.onLine!==false){
   try{const id=await videoId(t);if(tok!==P.tok)return;P.loading=false;await playYT(id);return;}
   catch(e){if(tok!==P.tok)return;console.warn('[BeatRank] YouTube falhou:',e);
+   if(!(e&&(e.status||e.silent||/sem vídeo/.test(e.message||''))))S.ytOff=true; // rede sem YouTube
    if(!(e&&e.silent&&S.ytWarned)){S.ytWarned=true;toast(ytWhyMsg(e),'bad');}}
  }
  return playPreview(t,tok);
@@ -849,6 +876,7 @@ async function playPreview(t,tok){
   if(!S.simWarned){S.simWarned=true;toast('Sem acesso às músicas aqui: o player está simulando a reprodução.');}}
 }
 function toggle(){
+ mixKill();
  if(!P.mode&&P.i>=0){loadCurrent();return;}
  if(P.mode==='audio'){P.audio.paused?P.audio.play().catch(()=>{}):P.audio.pause();}
  else if(P.mode==='yt'&&P.yt){P.playing?P.yt.pauseVideo():P.yt.playVideo();}
@@ -862,7 +890,7 @@ function times(){
  if(P.mode==='sim')return [P.sim.t,P.sim.d];
  return [0,0];
 }
-function seek(f){if(R.game&&R.game.st==='play')R.game.cheat=true;const d=times()[1];if(P.mode==='audio'&&P.audio.duration)P.audio.currentTime=f*P.audio.duration;else if(P.mode==='yt'&&P.yt)P.yt.seekTo(f*d,true);else if(P.mode==='sim')P.sim.t=f*P.sim.d;}
+function seek(f){mixKill();if(R.game&&R.game.st==='play')R.game.cheat=true;const d=times()[1];if(P.mode==='audio'&&P.audio.duration)P.audio.currentTime=f*P.audio.duration;else if(P.mode==='yt'&&P.yt)P.yt.seekTo(f*d,true);else if(P.mode==='sim')P.sim.t=f*P.sim.d;}
 function btnState(){
  $$('[data-a=play]').forEach(b=>{b.replaceChildren(ic(P.playing?'pause':'play'));b.setAttribute('aria-label',P.playing?'Pausar':'Tocar');});
  $$('[data-a=next]').forEach(b=>b.disabled=P.i>=P.queue.length-1);
@@ -883,7 +911,7 @@ $$('[data-a=seek]').forEach(r=>{
  r.addEventListener('input',()=>{P.drag=true;r.style.setProperty('--pct',r.value/10+'%');const d=times()[1];$$('[data-t=cur]').forEach(e=>e.textContent=fmt(r.value/1000*d));});
  r.addEventListener('change',()=>{seek(r.value/1000);P.drag=false;});
 });
-function setVol(v){$('#vol').value=v;$('#vol').style.setProperty('--pct',v+'%');P.audio.volume=v/100;if(P.yt&&P.yt.setVolume)P.yt.setVolume(v);
+function setVol(v){$('#vol').value=v;$('#vol').style.setProperty('--pct',v+'%');applyVol();if(P.yt&&P.yt.setVolume)P.yt.setVolume(v);
  $('#mute').replaceChildren(ic(v==0?'mute':'vol'));$('#mute').setAttribute('aria-label',v==0?'Ativar som':'Silenciar');}
 let lastVol=80;
 $('#vol').addEventListener('input',e=>{const v=+e.target.value;if(v>0)lastVol=v;P.muted=v===0;setVol(v);});
@@ -1145,6 +1173,151 @@ $('#ritx').append(ic('x'));
 $('#ritx').addEventListener('click',closeRit);
 $$('[data-rt]').forEach(b=>b.addEventListener('click',()=>setRitTab(b.dataset.rt)));
 $$('.ritb').forEach(b=>{b.append(ic('pulse'));b.addEventListener('click',()=>R.open?closeRit():openRit(true));});
+
+// ---------- Modo Mix: transições entre as músicas ----------
+// Suave: uma música some enquanto a próxima entra (crossfade).
+// DJ (prévias): alinha a batida e o andamento, troca os graves das duas músicas e solta um eco na que sai.
+// No YouTube a transição é sempre suave, porque o YouTube não deixa aplicar efeitos no som.
+const M={modo:'off',dur:6,prep:null,out:null,busy:false,g:null,sched:0};
+try{const c=JSON.parse(localStorage.getItem('br_mix_v1')||'{}');if(['off','suave','dj'].includes(c.modo))M.modo=c.modo;if(c.dur>=2&&c.dur<=12)M.dur=+c.dur;}catch(e){}
+function saveMix(){try{localStorage.setItem('br_mix_v1',JSON.stringify({modo:M.modo,dur:M.dur}));}catch(e){}mixBtns();}
+function mixBtns(){$$('.mixb').forEach(b=>{b.classList.toggle('on',M.modo!=='off');b.setAttribute('aria-pressed',M.modo!=='off'?'true':'false');});}
+function applyVol(){const v=P.muted?0:(+$('#vol').value||0)/100;
+ if(M.g){P.audio.volume=1;P.audio2.volume=1;M.g.master.gain.value=v;}else{P.audio.volume=v;P.audio2.volume=v;}}
+// Liga as duas prévias numa mesa de som (filtro + volume + eco para cada uma)
+function mixGraph(){
+ if(M.g)return M.g;const ac=audioCtx();if(!ac)return null;
+ try{
+  const master=ac.createGain();master.connect(ac.destination);
+  const ch=[P.audio,P.audio2].map(el=>{
+   const src=ac.createMediaElementSource(el),f=ac.createBiquadFilter(),g=ac.createGain(),dl=ac.createDelay(2),fb=ac.createGain(),wet=ac.createGain();
+   f.type='allpass';fb.gain.value=0;wet.gain.value=0;
+   src.connect(f);f.connect(g);g.connect(master);f.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(master);
+   return {el,f,g,dl,fb,wet};});
+  M.g={ac,master,ch};applyVol();return M.g;
+ }catch(e){console.warn('[BeatRank] Mix:',e);return null;}
+}
+const chOf=el=>M.g&&M.g.ch.find(c=>c.el===el);
+function resetCh(c){if(!c)return;const t=M.g.ac.currentTime;
+ for(const p of [c.g.gain,c.f.frequency,c.fb.gain,c.wet.gain])p.cancelScheduledValues(t);
+ c.g.gain.setValueAtTime(1,t);c.f.type='allpass';c.fb.gain.setValueAtTime(0,t);c.wet.gain.setValueAtTime(0,t);c.el.playbackRate=1;}
+// Encerra a música que está saindo (ao pausar, pular, adiantar ou no fim da transição)
+function mixKill(){
+ clearTimeout(M.sched);M.sched=0;if(M.busy==='sched')M.busy=false;
+ const o=M.out;if(!o)return;M.out=null;clearTimeout(o.tm);
+ if(o.kind==='yt'){try{o.pl.stopVideo();}catch(e){}ytShow(P.yt);if(P.yt)P.yt.setVolume(P.muted?0:+$('#vol').value);}
+ else{o.el.pause();resetCh(o.ch);const c=chOf(P.audio);if(c){const t=M.g.ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(1,t);c.f.frequency.cancelScheduledValues(t);c.f.type='allpass';}}
+}
+// A próxima vira a atual na tela (sem parar o som da que está saindo)
+function commitNext(){
+ P.i++;++P.tok;const t=curTrack();paintTrack(t);markPlaying();
+ R.game=null;if(R.tab==='jogar')R.tab='ouvir';if(R.open){ritTrack();paintRit();}
+}
+const mixDur=()=>P.mode==='audio'?Math.min(M.dur,8):M.dur;
+// Prévia em vez do YouTube só quando o YouTube não está disponível (sem chave, cota acabou ou rede bloqueia)
+const ytIndisp=()=>!YOUTUBE_API_KEY||S.ytOff||ytDown.until>Date.now();
+function mixTick(){
+ if(M.modo==='off'||M.busy||!P.playing||P.loading||P.drag||R.game||M.out)return;
+ const nx=P.queue[P.i+1];if(!nx)return;
+ const [cur,dur]=times();if(!dur||dur<15)return;
+ const F=mixDur(),rem=dur-cur;
+ if(M.prep&&(M.prep.t!==nx||M.prep.tok!==P.tok))M.prep=null;
+ if(!M.prep&&rem<=F+12&&rem>F*.5)mixPrep(nx);
+ const pr=M.prep;if(!pr||!pr.ok||rem>F+.6)return;
+ if(P.mode==='yt'){mixGoYT(pr);return;}
+ // DJ: começa exatamente numa batida da música que está tocando
+ if(M.modo==='dj'&&pr.anA&&pr.anA.beats.length){
+  const bt=pr.anA.beats.find(b=>b>cur+.05&&b<=dur-F*.6);
+  if(bt!==undefined){M.busy='sched';const ms=(bt-cur)/(P.audio.playbackRate||1)*1000;M.sched=setTimeout(()=>{M.busy=false;M.sched=0;if(M.prep===pr&&P.playing)mixGoAudio(pr);},Math.max(0,ms));return;}
+ }
+ if(rem<=F)mixGoAudio(pr);
+}
+setInterval(mixTick,150);
+function mixPrep(nx){
+ const pr=M.prep={t:nx,tok:P.tok,ok:false};
+ if(P.mode==='yt'){
+  videoId(nx).then(id=>{if(M.prep===pr){pr.id=id;pr.ok=true;}}).catch(()=>{if(M.prep===pr)pr.fail=true;});
+ }else if(P.mode==='audio'&&ytIndisp()){
+  const cur=curTrack(),dj=M.modo==='dj';
+  Promise.all([previewOf(nx),dj?analyzeTrack(cur).catch(()=>null):null,dj?analyzeTrack(nx).catch(()=>null):null]).then(([url,anA,anB])=>{
+   if(M.prep!==pr)return;if(!url){pr.fail=true;return;}
+   pr.el=[P.audio,P.audio2].find(a=>a!==P.audio);
+   pr.el.src=url;pr.el.load();pr.anA=anA;pr.anB=anB;pr.ok=true;
+  }).catch(()=>{if(M.prep===pr)pr.fail=true;});
+ }else pr.fail=true;
+}
+async function mixGoYT(pr){
+ M.busy=true;const old=P.yt,F=mixDur();
+ const slot=YTS.find(x=>x.pl!==old);
+ try{
+  let pl=slot.pl;
+  const tocando=new Promise((res,rej)=>{const w={res,rej};setTimeout(()=>rej('tempo'),8000);if(pl)pl.__w=w;else slot.w=w;});
+  if(!pl){pl=makeYT(slot,pr.id,0);pl.__w=slot.w;await slot.ready;pl.setVolume(0);}
+  else{pl.setVolume(0);pl.loadVideoById(pr.id);}
+  ytShow(old);await tocando;
+  if(M.prep!==pr||P.yt!==old||!P.playing){try{pl.stopVideo();}catch(e){}M.busy=false;return;}
+  commitNext();P.yt=pl;P.mode='yt';P.playing=true;ytShow(pl);btnState();
+  const t0=performance.now(),o=M.out={kind:'yt',pl:old};
+  const step=()=>{if(M.out!==o)return;const x=Math.min(1,(performance.now()-t0)/(F*1000)),v=P.muted?0:+$('#vol').value;
+   try{old.setVolume(Math.round(v*Math.cos(x*Math.PI/2)));if(P.yt===pl)pl.setVolume(Math.round(v*Math.sin(x*Math.PI/2)));}catch(e){}
+   if(x<1)o.tm=setTimeout(step,100);else mixKill();};
+  step();
+ }catch(e){
+  // o próximo vídeo não tocou: deixa a música acabar normalmente (o player tenta outro vídeo)
+  if(typeof e==='number'&&okVid(pr.id))markBad(pr.id);
+  try{if(slot.pl&&slot.pl!==P.yt)slot.pl.stopVideo();}catch(_){}
+  if(M.prep===pr)pr.fail=true,pr.ok=false;
+ }
+ M.busy=false;if(M.prep===pr&&pr.ok)M.prep=null;
+}
+function mixGoAudio(pr){
+ const g=mixGraph();if(!g){pr.ok=false;pr.fail=true;return;}
+ if(g.ac.state!=='running')g.ac.resume().catch(()=>{});
+ M.busy=true;
+ const A=P.audio,B=pr.el,ca=chOf(A),cb=chOf(B),F=mixDur(),dj=M.modo==='dj',now=g.ac.currentTime;
+ resetCh(cb);
+ // andamento: acelera ou desacelera um pouco a próxima para as batidas baterem (só se a diferença for pequena)
+ let rate=1;
+ if(dj&&pr.anA&&pr.anB){let r=pr.anA.bpm/pr.anB.bpm;if(r>1.5)r/=2;if(r<.67)r*=2;if(Math.abs(r-1)<=.08)rate=r;}
+ B.preservesPitch=true;B.webkitPreservesPitch=true;B.playbackRate=rate;
+ B.currentTime=dj&&pr.anB&&pr.anB.beats.length?pr.anB.beats[0]:0;
+ cb.g.gain.setValueAtTime(0,now);
+ B.play().catch(()=>{});
+ commitNext();P.audio=B;P.audio2=A;P.mode='audio';P.playing=true;btnState();
+ const N=64,up=new Float32Array(N),dn=new Float32Array(N);
+ for(let i=0;i<N;i++){const x=i/(N-1);up[i]=Math.sin(x*Math.PI/2);dn[i]=Math.cos(x*Math.PI/2);}
+ ca.g.gain.cancelScheduledValues(now);ca.g.gain.setValueCurveAtTime(dn,now,F);
+ cb.g.gain.cancelScheduledValues(now);cb.g.gain.setValueCurveAtTime(up,now,dj?F*.6:F);
+ if(dj){
+  // tira os graves da que sai e devolve os graves da que entra, como na mesa de um DJ
+  ca.f.type='highpass';ca.f.frequency.setValueAtTime(30,now);ca.f.frequency.exponentialRampToValueAtTime(900,now+F);
+  cb.f.type='lowpass';cb.f.frequency.setValueAtTime(260,now);cb.f.frequency.exponentialRampToValueAtTime(18000,now+F*.8);
+  // eco no ritmo da música que sai
+  const per=pr.anA?pr.anA.per:.5;ca.dl.delayTime.setValueAtTime(Math.min(1.5,per*.75),now);
+  ca.fb.gain.setValueAtTime(.45,now);ca.wet.gain.setValueAtTime(0,now);
+  ca.wet.gain.linearRampToValueAtTime(.5,now+F*.75);ca.wet.gain.linearRampToValueAtTime(0,now+F+per*4);
+ }
+ const o=M.out={kind:'audio',el:A,ch:ca,tm:0};
+ o.tm=setTimeout(()=>{if(M.out===o){M.out=null;A.pause();resetCh(ca);if(chOf(P.audio)===cb&&cb.f.type==='lowpass'){cb.f.frequency.cancelScheduledValues(g.ac.currentTime);cb.f.type='allpass';}}
+  rateBack(B);},(F+(dj?2.5:0))*1000);
+ M.busy=false;M.prep=null;
+}
+// Volta o andamento ao normal aos poucos depois da mistura
+function rateBack(el){const step=()=>{if(el!==P.audio||Math.abs(el.playbackRate-1)<.002){if(el===P.audio)el.playbackRate=1;return;}
+ el.playbackRate+=(1-el.playbackRate)*.15;setTimeout(step,200);};step();}
+function mixModal(){
+ const opts=[['off','Desligado','Uma música termina e a próxima começa.'],['suave','Suave','A música que acaba vai sumindo enquanto a próxima entra.'],['dj','DJ','Como um DJ: alinha as batidas, troca os graves das duas e solta um eco na que sai.']];
+ const lbl=h('b',null,M.dur+' s');
+ const rng=h('input',{type:'range',class:'range',min:'2',max:'12',step:'1',value:String(M.dur),'aria-label':'Duração da transição',style:`--pct:${(M.dur-2)/10*100}%`,
+  oninput:e=>{M.dur=+e.target.value;lbl.textContent=M.dur+' s';e.target.style.setProperty('--pct',(M.dur-2)/10*100+'%');saveMix();}});
+ const lista=h('div',{class:'mixopts'},opts.map(([v,t,d])=>h('button',{type:'button',class:'mixo','aria-pressed':M.modo===v?'true':'false',onclick:e=>{M.modo=v;saveMix();$$('.mixo').forEach(b=>b.setAttribute('aria-pressed','false'));e.currentTarget.setAttribute('aria-pressed','true');}},h('b',null,t),h('small',null,d))));
+ openModal(h('h3',null,'Modo Mix'),h('p',{class:'hint'},'Transições entre as músicas da fila, como no Spotify.'),lista,
+  h('div',{style:'display:grid;gap:6px'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,'Duração da transição'),lbl),rng),
+  h('p',{class:'hint',style:'font-size:13px'},'Pelo YouTube a transição é sempre suave (o YouTube não deixa mexer no som). Os efeitos de DJ funcionam quando o site toca as prévias.'),
+  h('div',{class:'row',style:'justify-content:flex-end'},h('button',{class:'btn pri',type:'button',onclick:closeModal},'Pronto')));
+}
+$$('.mixb').forEach(b=>{b.append(ic('mix'));b.addEventListener('click',mixModal);});
+mixBtns();
 
 // ---------- Navegação ----------
 $$('.nav button').forEach(b=>{b.prepend(ic(b.dataset.i));b.addEventListener('click',()=>go(b.dataset.v));});
@@ -1690,7 +1863,7 @@ async function init(){
 }
 // iPhone/Safari só deixa tocar áudio que começa depois de uma espera se ele foi "destravado" por um toque
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-function unlockAudio(){for(const a of [P.audio,G.audio]){a.src=SIL;a.play().then(()=>{if(a.src===SIL)a.pause();}).catch(()=>{});}}
+function unlockAudio(){for(const a of [P.audio,P.audio2,G.audio]){a.src=SIL;a.play().then(()=>{if(a.src===SIL)a.pause();}).catch(()=>{});}}
 document.addEventListener('pointerdown',unlockAudio,{once:true,capture:true});
 init();
 }
