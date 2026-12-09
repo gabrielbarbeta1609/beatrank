@@ -511,7 +511,7 @@ body.ritopen .yt{right:356px}
 <div class="mo" id="mo" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 {
 // ================= CONFIGURAÇÃO =================
@@ -1453,7 +1453,7 @@ const VIEWS={
      S.user.avatar?h('button',{class:'btn',onclick:removeAvatar},ic('trash'),'Remover foto'):null))));
   m.append(h('div',{class:'pstats'},h('div',null,h('b',null,me.pos?me.pos+'º':'–'),h('span',null,'no ranking')),h('div',null,h('b',null,fmtN(me.total)),h('span',null,'pontos no mês')),h('div',null,h('b',null,fmtN(me.min)),h('span',null,'minutos ouvidos')),h('div',null,h('b',null,fmtN(me.jogo)),h('span',null,'pontos no jogo'))));
   const atual=h('input',{type:'password',autocomplete:'current-password',placeholder:'Sua senha atual'});
-  const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 6 caracteres'});
+  const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 8 caracteres'});
   const conf=h('input',{type:'password',autocomplete:'new-password',placeholder:'Repita a nova senha'});
   const err=h('p',{class:'err',role:'alert'});const ok=h('button',{class:'btn pri',type:'submit',style:'justify-self:start'},ic('key'),'Salvar nova senha');
   m.append(h('section',{class:'psec'},h('h2',null,'Alterar senha'),
@@ -1841,9 +1841,9 @@ function renameUser(){
 }
 
 // ---------- Senha ----------
-function checkNew(a,b){if(a.length<6)return 'A nova senha precisa ter pelo menos 6 caracteres.';if(a!==b)return 'As duas senhas não são iguais.';return '';}
+function checkNew(a,b){if(a.length<8)return 'A nova senha precisa ter pelo menos 8 caracteres.';if(a!==b)return 'As duas senhas não são iguais.';return '';}
 function newPasswordModal(){
- const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 6 caracteres'});
+ const nova=h('input',{type:'password',autocomplete:'new-password',placeholder:'Mínimo 8 caracteres'});
  const conf=h('input',{type:'password',autocomplete:'new-password',placeholder:'Repita a nova senha'});
  const err=h('p',{class:'err',role:'alert'});const ok=h('button',{class:'btn pri',type:'submit'},'Salvar nova senha');
  openModal(h('h3',null,'Crie sua nova senha'),h('p',{class:'hint'},'Você abriu o link de recuperação. Escolha uma senha nova para a sua conta.'),
@@ -1998,7 +1998,7 @@ function setMode(m){amode=m;
  $('#atabs').hidden=m==='reset';$('#lnome').hidden=m!=='up';$('#lsenha').hidden=m==='reset';$('#aforgot').hidden=m!=='in';
  $('#ahint').hidden=m!=='reset';$('#aback').hidden=m!=='reset';
  $('#asub').textContent=m==='up'?'Criar conta':m==='reset'?'Enviar link para meu e-mail':'Entrar';
- $('#asenha').setAttribute('autocomplete',m==='up'?'new-password':'current-password');$('#aerr').className='err';$('#aerr').textContent='';}
+ $('#asenha').setAttribute('autocomplete',m==='up'?'new-password':'current-password');$('#asenha').placeholder=m==='up'?'mínimo 8 caracteres':'sua senha';$('#aerr').className='err';$('#aerr').textContent='';}
 $$('#atabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 $('#aforgot').addEventListener('click',()=>{setMode('reset');$('#aemail').focus();});
 $('#aback').addEventListener('click',()=>setMode('in'));
@@ -2010,7 +2010,7 @@ function trad(e){const m=String(e&&e.message||'').toLowerCase()+' '+String(e&&e.
  if(m.includes('reauthentication'))return 'Por segurança, saia e entre de novo antes de trocar a senha.';
  if(m.includes('invalid login'))return 'E-mail ou senha incorretos.';
  if(m.includes('already registered')||m.includes('already been registered')||m.includes('already exists'))return 'Este e-mail já está cadastrado. Tente entrar.';
- if(m.includes('at least 6')||m.includes('password should'))return 'A senha precisa ter pelo menos 6 caracteres.';
+ if(m.includes('at least')||m.includes('password should'))return 'A senha precisa ter pelo menos 8 caracteres.';
  if(m.includes('invalid')&&m.includes('email')||m.includes('validate email'))return 'Esse e-mail não parece válido.';
  if(m.includes('rate limit')||m.includes('too many'))return 'Muitas tentativas. Espere um pouco e tente de novo.';
  if(m.includes('not confirmed'))return 'Confirme seu e-mail antes de entrar.';
@@ -2030,7 +2030,7 @@ $('#af').addEventListener('submit',async e=>{
  }
  if(amode==='up'&&(nome.length<3||!/^[\w.\-]+$/.test(nome))){err.textContent='Escolha um nome de usuário com 3 a 20 letras, números, ponto ou _.';return;}
  if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Digite um e-mail válido.';return;}
- if(senha.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return;}
+ if(senha.length<(amode==='up'?8:6)){err.textContent='A senha precisa ter pelo menos '+(amode==='up'?8:6)+' caracteres.';return;}
  const b=$('#asub');b.disabled=true;
  try{
   if(S.demo){S.user={id:'me',email,nome:amode==='up'?nome:'gabriel_demo'};MEM.sc.forEach(r=>{if(r.user_id==='me')r.nome_usuario=S.user.nome;});await afterLogin();return;}
@@ -2071,11 +2071,11 @@ async function afterLogin(){
  if(S.recovery){S.recovery=false;newPasswordModal();}
 }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
-function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.append(s);});}
+function loadScript(src,sri){return new Promise((res,rej)=>{const s=document.createElement('script');if(sri){s.integrity=sri;s.crossOrigin='anonymous';}s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.append(s);});}
 async function ensureSupabase(){
  if(window.supabase)return true;
- for(const u of ['https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js']){
-  try{await loadScript(u);if(window.supabase)return true;}catch(e){}}
+ for(const u of ['https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']){
+  try{await loadScript(u,'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV');if(window.supabase)return true;}catch(e){}}
  return false;
 }
 async function init(){
