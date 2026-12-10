@@ -394,7 +394,7 @@ body.hp .pb{transform:none}
 }
 </style>
 <div class="pb" id="pb">
-  <div class="p1x"><span id="pcv"></span><div class="tt"><b id="ptit"></b><small id="part"></small></div><button class="ib" id="padd" aria-label="Adicionar à playlist" title="Adicionar à playlist"></button></div>
+  <div class="p1x"><span id="pcv"></span><div class="tt"><b id="ptit" translate="no"></b><small id="part" translate="no"></small></div><button class="ib" id="padd" aria-label="Adicionar à playlist" title="Adicionar à playlist"></button></div>
   <div class="ctr">
     <div class="btns"><button class="ib" data-a="prev" aria-label="Anterior"></button><button class="big" data-a="play" aria-label="Tocar ou pausar"></button><button class="ib" data-a="next" aria-label="Próxima"></button></div>
     <div class="prog"><span data-t="cur">0:00</span><input type="range" class="range" data-a="seek" min="0" max="1000" value="0" aria-label="Posição da música"><span data-t="dur">0:00</span></div>
@@ -402,7 +402,7 @@ body.hp .pb{transform:none}
   <div class="pr"><span class="pn" id="pnext"></span><button class="ib mixb" aria-label="Modo Mix: transições entre as músicas" title="Modo Mix (transições)" aria-pressed="false"></button><button class="ib ritb" aria-label="Ritmo da música" title="Ritmo da música e minijogo" aria-pressed="false"></button><button class="ib" id="mute" aria-label="Silenciar"></button><input type="range" class="range" id="vol" min="0" max="100" value="80" aria-label="Volume" style="--pct:80%"></div>
 </div>
 <div class="mini" id="mini">
-  <div class="in"><button class="op" id="mop" aria-label="Abrir player"><span id="mcv"></span><div class="tt"><b id="mtit"></b><small id="mart"></small></div></button>
+  <div class="in"><button class="op" id="mop" aria-label="Abrir player"><span id="mcv"></span><div class="tt"><b id="mtit" translate="no"></b><small id="mart" translate="no"></small></div></button>
   <button class="ib ritb" aria-label="Ritmo da música" aria-pressed="false"></button><button class="big" data-a="play" aria-label="Tocar ou pausar"></button><button class="ib" data-a="next" aria-label="Próxima"></button></div>
   <div class="line"><i id="mline"></i></div>
 </div>
@@ -411,7 +411,7 @@ body.hp .pb{transform:none}
   <div class="fh"><button class="ib" id="fclose" aria-label="Minimizar player"></button><p>Tocando agora</p><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="ib mixb" aria-label="Modo Mix: transições entre as músicas" aria-pressed="false"></button><button class="ib ritb" aria-label="Ritmo da música" aria-pressed="false"></button><button class="ib" id="fadd" aria-label="Adicionar à playlist"></button></div></div>
   <div class="fb2">
     <div class="cvw" id="fcv"></div>
-    <div class="tt"><b id="ftit"></b><small id="fart"></small></div>
+    <div class="tt"><b id="ftit" translate="no"></b><small id="fart" translate="no"></small></div>
     <div class="prog"><span data-t="cur">0:00</span><input type="range" class="range" data-a="seek" min="0" max="1000" value="0" aria-label="Posição da música"><span data-t="dur">0:00</span></div>
     <div class="btns"><button class="ib" data-a="prev" aria-label="Anterior"></button><button class="big" data-a="play" aria-label="Tocar ou pausar"></button><button class="ib" data-a="next" aria-label="Próxima"></button></div>
   </div>
@@ -469,6 +469,9 @@ body.ritopen .yt{right:356px}
 .auth{position:fixed;inset:0;z-index:90;background:radial-gradient(40rem 30rem at 15% 0%,#8b5cf640,transparent 60%),radial-gradient(40rem 30rem at 100% 100%,#fb923c26,transparent 60%),var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .af{width:min(420px,100%);display:grid;gap:14px;animation:sobe .45s var(--ease) both}
 .af .logo{font-size:32px}.af .logo .lm{width:48px;height:48px;border-radius:15px}.af .logo .lm svg{width:26px;height:26px}
+.auth>.langb{position:absolute;top:16px;right:16px}
+.langb .ic{width:16px;height:16px}
+@media(max-width:760px){.chipz .langb{padding:0 9px}}
 .tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--s2);border-radius:999px;padding:4px}
 .tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--s3);transition:transform .3s var(--ease)}
 .tabs.up::before{transform:translateX(100%)}
@@ -523,6 +526,182 @@ const YOUTUBE_API_KEY = "AIzaSyAAaaHnGmwIz1HtSzujQZ_cDhlhniA6Xfo";
 // =================================================
 const RECOVERY_LINK=/type=recovery/.test(location.hash+location.search);
 const LINK_ERROR=/error_code=([a-z_]+)/.exec(location.hash+location.search);
+// ---------- Idioma (português / inglês) ----------
+// O site é escrito em português. Em inglês, um tradutor troca os textos da interface na hora em que
+// aparecem na tela. Nomes de músicas, artistas, playlists e usuários (marcados com translate="no") não mudam.
+const LANG=(()=>{try{const s=localStorage.getItem('br_lang');if(s==='pt'||s==='en')return s;}catch(e){}
+ return /^pt\b/i.test(navigator.language||'pt')?'pt':'en';})();
+const LOC=LANG==='en'?'en-US':'pt-BR';
+const EN={
+// menus e cabeçalho
+'Início':'Home','Buscar':'Search','Samples':'Samples','Biblioteca':'Library','Jogar':'Play','Ranking':'Ranking','Perfil':'Profile','Painel do dono':'Owner panel',
+'Suas playlists':'Your playlists','Criar playlist':'Create playlist','Menu principal':'Main menu','BeatRank, início':'BeatRank, home','+pts':'+pts',
+'Minutos ouvidos neste mês':'Minutes listened this month','Seus pontos e posição no ranking do mês':'Your points and position in this month’s ranking','Seu perfil':'Your profile',
+'Modo demonstração: os dados não são salvos.':'Demo mode: nothing is saved.','min no mês':'min this month','pts':'pts',
+// player
+'Abrir player':'Open player','Adicionar à playlist':'Add to playlist','Anterior':'Previous','Próxima':'Next','Tocar ou pausar':'Play or pause','Posição da música':'Song position',
+'Silenciar':'Mute','Ativar som':'Unmute','Volume':'Volume','Minimizar player':'Minimize player','Tocando agora':'Now playing','Tocando pelo YouTube':'Playing on YouTube','Fechar vídeo':'Close video',
+'Pausar':'Pause','Tocar':'Play','Ritmo da música':'Song rhythm','Ritmo da música e minijogo':'Song rhythm and mini-game',
+'Modo Mix (transições)':'Mix mode (transitions)','Modo Mix: transições entre as músicas':'Mix mode: transitions between songs',
+// login
+'Ouça, jogue e suba no ranking mundial.':'Listen, play and climb the world ranking.','Entrar':'Log in','Criar conta':'Sign up','Nome de usuário':'Username','E-mail':'Email','Senha':'Password',
+'Esqueci minha senha':'I forgot my password','Voltar para entrar':'Back to log in','Enviar link para meu e-mail':'Send link to my email',
+'Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.':'Type your account email. We’ll send you a link to create a new password.',
+'ex.: gabriel.beats':'e.g. gabriel.beats','voce@email.com':'you@email.com','mínimo 6 caracteres':'at least 6 characters','mínimo 8 caracteres':'at least 8 characters','Mínimo 8 caracteres':'At least 8 characters','sua senha':'your password',
+'Sua conta foi banida':'Your account was banned','Sair':'Log out','Carregando o BeatRank…':'Loading BeatRank…',
+'Digite um e-mail válido.':'Enter a valid email.','Escolha um nome de usuário com 3 a 20 letras, números, ponto ou _.':'Choose a username with 3 to 20 letters, numbers, dot or _.',
+'Esse nome de usuário já está em uso. Escolha outro.':'That username is taken. Choose another one.','Conta criada! Confirme seu e-mail e depois entre.':'Account created! Confirm your email and then log in.',
+'Pronto! Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira também o spam.':'Done! If that email has an account, we sent a link to create a new password. Check your spam folder too.',
+'Esse link expirou ou já foi usado. Peça um novo abaixo.':'This link expired or was already used. Request a new one below.','Não foi possível abrir esse link. Tente de novo.':'Couldn’t open that link. Try again.',
+'E-mail ou senha incorretos.':'Wrong email or password.','Este e-mail já está cadastrado. Tente entrar.':'This email is already registered. Try logging in.','Esse e-mail não parece válido.':'That email doesn’t look valid.',
+'Muitas tentativas. Espere um pouco e tente de novo.':'Too many attempts. Wait a bit and try again.','Confirme seu e-mail antes de entrar.':'Confirm your email before logging in.',
+'Limite de e-mails atingido. Tente de novo daqui a 1 hora.':'Email limit reached. Try again in 1 hour.','Sem conexão. Verifique sua internet.':'No connection. Check your internet.',
+'Você não tem permissão para fazer isso.':'You don’t have permission to do that.','Não foi possível concluir. Tente de novo.':'Couldn’t finish. Try again.',
+'O envio de e-mails do BeatRank ainda está em modo de teste e não consegue mandar para esse endereço.':'BeatRank’s email sending is still in test mode and can’t send to that address.',
+'Essa senha é fraca demais. Use letras e números.':'That password is too weak. Use letters and numbers.','Por segurança, saia e entre de novo antes de trocar a senha.':'For security, log out and in again before changing your password.',
+'A nova senha precisa ser diferente da atual.':'The new password must be different from the current one.','A nova senha precisa ter pelo menos 8 caracteres.':'The new password must have at least 8 characters.',
+'A senha precisa ter pelo menos 8 caracteres.':'The password must have at least 8 characters.','As duas senhas não são iguais.':'The two passwords don’t match.',
+'Crie sua nova senha':'Create your new password','Você abriu o link de recuperação. Escolha uma senha nova para a sua conta.':'You opened the recovery link. Choose a new password for your account.',
+'Nova senha':'New password','Confirmar nova senha':'Confirm new password','Repita a nova senha':'Repeat the new password','Salvar nova senha':'Save new password','Senha nova salva! Use ela no próximo login.':'New password saved! Use it next time you log in.',
+'Senha atual':'Current password','Sua senha atual':'Your current password','Alterar senha':'Change password','Esqueci minha senha atual':'I forgot my current password','Digite sua senha atual.':'Enter your current password.',
+'Senha atual incorreta.':'Wrong current password.','Senha alterada com sucesso!':'Password changed!',
+'Sem conexão com o servidor: modo demonstração, nada é salvo. Toque aqui para tentar de novo.':'No connection to the server: demo mode, nothing is saved. Tap here to try again.',
+'O dono do BeatRank bloqueou esta conta.':'The owner of BeatRank blocked this account.',
+// início
+'Em alta':'Trending','Tocar tudo':'Play all','Playlists da comunidade':'Community playlists','Minhas playlists':'My playlists','Nenhuma playlist publicada ainda':'No published playlists yet',
+'Seja o primeiro: publique uma playlist sua para todo mundo ouvir.':'Be the first: publish a playlist for everyone to hear.','Ir para minhas playlists':'Go to my playlists','Jogar agora':'Play now','Ver ranking':'See ranking',
+'pontos no mês':'points this month','minutos ouvidos':'minutes listened','pontos no jogo':'game points','no ranking':'in the ranking',
+'Ouça músicas e jogue o minigame para entrar no ranking.':'Listen to music and play the mini-game to get into the ranking.','Salvar':'Save','Publicada':'Published','Privada':'Private','alguém':'someone',
+// busca
+'Música ou artista…':'Song or artist…','Buscar música ou artista':'Search song or artist','Artistas para explorar':'Artists to explore','Buscando…':'Searching…','Nada encontrado':'Nothing found',
+'O que vamos ouvir hoje?':'What are we listening to today?','Pesquise uma música ou artista, toque e salve nas suas playlists.':'Search for a song or artist, play it and save it to your playlists.',
+'Mostrar mais músicas':'Show more songs','Não achou a música que queria?':'Didn’t find the song you wanted?','Algumas músicas não estão no catálogo principal. Procure direto no YouTube.':'Some songs aren’t in the main catalog. Search YouTube directly.',
+'Digite o nome de uma música ou artista.':'Type the name of a song or artist.','Sem acesso ao catálogo online: mostrando músicas de exemplo.':'No access to the online catalog: showing sample songs.',
+'Não deu para buscar no YouTube agora. Tente de novo mais tarde.':'Couldn’t search YouTube right now. Try again later.','A cota diária do YouTube acabou. Tente de novo amanhã.':'YouTube’s daily quota ran out. Try again tomorrow.',
+'Descobrir samples':'Discover samples','Buscar músicas':'Search songs',
+// biblioteca / playlists
+'Sua biblioteca':'Your library','Nova playlist':'New playlist','Você ainda não tem playlists':'You don’t have playlists yet','Crie a primeira ou salve uma playlist da comunidade no Início.':'Create your first one or save a community playlist from Home.',
+'+ Crie sua primeira playlist':'+ Create your first playlist','Voltar':'Back','Publicar':'Publish','Tornar privada':'Make private','Renomear':'Rename','Excluir':'Delete','Ouvir tudo':'Listen to all','Salvar na minha biblioteca':'Save to my library',
+'Playlist publicada':'Published playlist','Playlist privada':'Private playlist','Playlist vazia':'Empty playlist','Vá em Buscar e toque no + de uma música para adicionar aqui.':'Go to Search and tap the + on a song to add it here.',
+'Excluir playlist?':'Delete playlist?','Playlist excluída.':'Playlist deleted.','Não foi possível excluir.':'Couldn’t delete.','Renomear playlist':'Rename playlist','Nome atualizado!':'Name updated!','Não foi possível renomear.':'Couldn’t rename.',
+'O nome não pode ficar vazio.':'The name can’t be empty.','Novo nome':'New name','Cancelar':'Cancel','Criar':'Create','Ex.: Treino pesado':'e.g. Heavy workout','Nome da nova playlist':'New playlist name','Dê um nome para a playlist.':'Give the playlist a name.',
+'Não foi possível criar a playlist.':'Couldn’t create the playlist.','Não foi possível criar.':'Couldn’t create.','Você ainda não tem playlists. Crie uma abaixo.':'You don’t have playlists yet. Create one below.',
+'Não foi possível adicionar.':'Couldn’t add.','Não foi possível salvar.':'Couldn’t save.','Não foi possível mudar a visibilidade.':'Couldn’t change visibility.','Agora a playlist é privada.':'The playlist is now private.',
+'Playlist publicada! Agora todo mundo pode ouvir e salvar.':'Playlist published! Now everyone can listen and save it.','Não foi possível reordenar.':'Couldn’t reorder.','Não foi possível remover.':'Couldn’t remove.',
+'Remover da playlist':'Remove from playlist','Remover':'Remove','Subir':'Move up','Descer':'Move down','Remover playlist?':'Remove playlist?','Playlist removida.':'Playlist removed.',
+'Adicionar capa':'Add cover','Trocar capa':'Change cover','Remover capa':'Remove cover','Remover capa?':'Remove cover?','A playlist volta a mostrar as capas das músicas.':'The playlist will show the song covers again.',
+'Capa removida.':'Cover removed.','Capa da playlist atualizada!':'Playlist cover updated!','Não foi possível remover a capa.':'Couldn’t remove the cover.','Não foi possível trocar a capa. Tente outra imagem.':'Couldn’t change the cover. Try another image.',
+'Escolher foto de capa':'Choose cover photo','Opcional. JPG, PNG ou WEBP.':'Optional. JPG, PNG or WEBP.','Tirar':'Remove','Escolha uma imagem JPG, PNG ou WEBP.':'Choose a JPG, PNG or WEBP image.','A imagem é muito grande (máximo 10 MB).':'The image is too large (max 10 MB).',
+'Playlist criada, mas não deu para enviar a foto. Tente de novo pela página da playlist.':'Playlist created, but the photo couldn’t be uploaded. Try again from the playlist page.',
+// minigame Adivinhe a Batida
+'Adivinhe a Batida':'Guess the Beat','Ouça 10 segundos e descubra qual é a música. Quanto mais rápido, mais pontos.':'Listen for 10 seconds and guess the song. The faster, the more points.',
+'Escolha o gênero':'Choose the genre','rodadas por partida':'rounds per match','de música por rodada':'of music per round','por acerto, +5 de bônus pela velocidade':'per correct answer, +5 speed bonus',
+'Começar partida':'Start match','Qual é essa música?':'Which song is this?','Errou! A resposta certa está em verde.':'Wrong! The right answer is in green.','Tempo esgotado!':'Time’s up!',
+'Jogar de novo':'Play again','Trocar gênero':'Change genre','Perfeito! Você é uma enciclopédia musical.':'Perfect! You’re a music encyclopedia.','Mandou bem! Seus pontos já estão no ranking.':'Nice! Your points are already in the ranking.',
+'Boa! Treine mais um pouco e volte.':'Good! Practice a bit more and come back.','Não foi dessa vez. Tenta outro gênero!':'Not this time. Try another genre!',
+'Modo demonstração: sem acesso às músicas aqui, então o trecho é simulado.':'Demo mode: no access to songs here, so the clip is simulated.','Eletrônica':'Electronic',
+// ranking
+'Ranking mundial':'World ranking','Atualizar':'Refresh','Procurar jogador':'Search player','Procurar jogador pelo nome…':'Search player by name…','Nenhum jogador com esse nome.':'No player with that name.',
+'Ninguém pontuou este mês ainda':'Nobody has scored this month yet','Ouça músicas ou jogue o minigame e seja o primeiro do ranking!':'Listen to music or play the mini-game and be #1!',
+'Não foi possível carregar o ranking.':'Couldn’t load the ranking.','pontos':'points','Ainda não há jogadores com pontos.':'No players with points yet.',
+'Você ainda não pontuou este mês. Ouça uma música ou jogue para aparecer aqui!':'You haven’t scored this month yet. Listen to a song or play to show up here!',
+// perfil
+'Trocar foto':'Change photo','Adicionar foto':'Add photo','Remover foto':'Remove photo','Remover foto?':'Remove photo?','Trocar foto de perfil':'Change profile photo','Seu perfil volta a mostrar as suas iniciais.':'Your profile will show your initials again.',
+'Foto de perfil atualizada!':'Profile photo updated!','Foto removida.':'Photo removed.','Não foi possível trocar a foto. Tente outra imagem.':'Couldn’t change the photo. Try another image.','Não foi possível remover a foto.':'Couldn’t remove the photo.',
+'Trocar nome':'Change name','Trocar nome de usuário':'Change username','Novo nome de usuário':'New username','É assim que você aparece no ranking e nas playlists que publicar.':'This is how you appear in the ranking and on playlists you publish.',
+'Use de 3 a 20 letras, números, ponto, hífen ou _ (sem espaços).':'Use 3 to 20 letters, numbers, dot, hyphen or _ (no spaces).','Esse nome já está em uso. Tente outro.':'That name is taken. Try another one.',
+'Conta':'Account','Sair da conta':'Log out','Comandos de dono':'Owner tools','Abrir painel do dono':'Open owner panel','Só a sua conta tem acesso. Banir jogadores e remover playlists públicas.':'Only your account has access. Ban players and remove public playlists.',
+'Não foi possível carregar seus dados. Verifique a conexão.':'Couldn’t load your data. Check your connection.','Não foi possível salvar seus pontos. Verifique a conexão.':'Couldn’t save your points. Check your connection.',
+// painel do dono
+'Só a sua conta vê esta página. Banir esconde o jogador do ranking e das playlists públicas e bloqueia a conta dele no site.':'Only your account sees this page. Banning hides the player from the ranking and public playlists and blocks their account.',
+'Jogadores':'Players','Jogador':'Player','Banir':'Ban','Desbanir':'Unban','Bloqueado':'Blocked','dono':'owner','Motivo (opcional)':'Reason (optional)','Motivo do banimento':'Ban reason','Ex.: nome ofensivo, trapaça no ranking…':'e.g. offensive name, cheating in the ranking…',
+'A pessoa some do ranking e das playlists públicas e não consegue mais usar o site. Dá para desfazer depois.':'The person disappears from the ranking and public playlists and can no longer use the site. You can undo it later.',
+'Ninguém banido. Tudo tranquilo por aqui. 😎':'Nobody banned. All quiet here. 😎','Nenhuma playlist publicada.':'No published playlists.','Não foi possível desbanir.':'Couldn’t unban.',
+'Não foi possível banir. Só a conta do dono pode fazer isso.':'Couldn’t ban. Only the owner account can do that.','Não foi possível carregar o painel. Confira se o SQL do painel foi executado.':'Couldn’t load the panel. Check that the panel SQL was run.',
+// ritmo / toque no ritmo
+'Ritmo':'Rhythm','Só ouvir':'Just listen','Fechar o painel de ritmo':'Close the rhythm panel','Fechar':'Close','Nenhuma música tocando':'No song playing',
+'Toque uma música para ver o ritmo dela aqui, ou jogue no ritmo.':'Play a song to see its rhythm here, or play to the beat.','Lendo as batidas da música…':'Reading the song’s beats…',
+'Batidas detectadas na música, em tempo real.':'Beats detected in the song, in real time.','Música completa pelo YouTube: o pulso segue o BPM detectado na prévia.':'Full song on YouTube: the pulse follows the BPM detected in the preview.',
+'Toque a música para ver as batidas.':'Play the song to see the beats.','Não deu para ler o ritmo desta música.':'Couldn’t read this song’s rhythm.',
+'Jogar no ritmo desta música':'Play to the beat of this song','Jogar no ritmo':'Play to the beat','Descobrir os samples':'Discover the samples','Toque no Ritmo':'Tap the Beat',
+'As notas descem nas 4 pistas no ritmo da música. Toque na pista (ou aperte a tecla) quando a nota chegar na linha.':'Notes fall down 4 lanes to the beat. Tap the lane (or press the key) when the note reaches the line.',
+'Partida de 30 s com a prévia da música. Quanto mais precisão, mais pontos no ranking (até 30).':'A 30 s match with the song preview. The more accurate, the more ranking points (up to 30).',
+'Começar':'Start','Preparando as notas…':'Preparing the notes…','Toque para começar':'Tap to start','Sua nota':'Your grade','Pontos':'Points','Precisão':'Accuracy','Combo':'Combo','Maior combo':'Best combo','Perfeitos':'Perfect',
+'Nenhum ponto desta vez. Tente de novo!':'No points this time. Try again!','A música foi adiantada ou voltada durante a partida, então esta não vale pontos.':'The song was skipped forward or back during the match, so it doesn’t count.',
+'Só ouvir a música':'Just listen to the song','Não deu para preparar esta música. Tente outra.':'Couldn’t prepare this song. Try another one.','Esta música não tem prévia para jogar. Tente outra.':'This song has no preview to play. Try another one.',
+'Sem internet para buscar a música.':'No internet to fetch the song.','Perfeito!':'Perfect!','Ótimo!':'Great!','Bom':'Good','Errou':'Miss','Fora do ritmo':'Off beat','Prepare-se!':'Get ready!',
+// mix
+'Modo Mix':'Mix mode','Transições entre as músicas da fila, como no Spotify.':'Transitions between the songs in the queue, like Spotify.','Desligado':'Off','Suave':'Smooth','DJ':'DJ',
+'Uma música termina e a próxima começa.':'One song ends and the next one starts.','A música que acaba vai sumindo enquanto a próxima entra.':'The ending song fades out while the next one comes in.',
+'Como um DJ: alinha as batidas, troca os graves das duas e solta um eco na que sai.':'Like a DJ: lines up the beats, swaps the bass of both songs and adds an echo to the outgoing one.',
+'Duração da transição':'Transition length','Pelo YouTube a transição é sempre suave (o YouTube não deixa mexer no som). Os efeitos de DJ funcionam quando o site toca as prévias.':'On YouTube the transition is always smooth (YouTube doesn’t allow changing the sound). DJ effects work when the site plays previews.',
+'Pronto':'Done',
+// youtube / player avisos
+'Não deu para tocar pelo YouTube agora. Tocando a prévia.':'Couldn’t play on YouTube right now. Playing the preview.','A cota diária do YouTube acabou (volta de madrugada). Tocando a prévia.':'YouTube’s daily quota ran out (resets overnight). Playing the preview.',
+'A chave do YouTube não está liberada para este endereço do site. Tocando a prévia.':'The YouTube key isn’t enabled for this site address. Playing the preview.','A chave do YouTube é inválida. Tocando a prévia.':'The YouTube key is invalid. Playing the preview.',
+'A YouTube Data API não está liberada para a chave. Tocando a prévia.':'The YouTube Data API isn’t enabled for the key. Playing the preview.','Esta música não pode ser tocada pelo YouTube aqui. Tocando a prévia.':'This song can’t be played on YouTube here. Playing the preview.',
+'Sem acesso às músicas aqui: o player está simulando a reprodução.':'No access to songs here: the player is simulating playback.',
+// samples
+'Descubra de quais músicas saíram os samples de uma faixa e quem sampleou ela. Arraste o arquivo, cole um link ou busque a música.':'Find out which songs a track samples and who sampled it. Drop the file, paste a link or search for the song.',
+'Arraste o arquivo da música aqui':'Drop the song file here','ou clique para escolher (MP3, M4A, FLAC, OGG)':'or click to choose (MP3, M4A, FLAC, OGG)','Cole um link':'Paste a link','Link do YouTube, Spotify, SoundCloud…':'YouTube, Spotify, SoundCloud link…',
+'Link da música':'Song link','Identificar':'Identify','Ou busque a música':'Or search for the song','Nome da música ou artista…':'Song or artist name…','Buscar a música':'Search for the song',
+'Escolha a música:':'Choose the song:','Não é essa? Escolha outra:':'Not this one? Choose another:','Ver samples':'See samples','Samples de':'Samples of','artista desconhecido':'unknown artist',
+'Samples usados nesta música':'Samples used in this song','Nenhum sample registrado para esta música.':'No samples registered for this song.','Músicas que samplearam esta':'Songs that sampled this one',
+'Essa música não está registrada na base de samples.':'This song isn’t in the samples database.','Procurar também no WhoSampled':'Also search on WhoSampled','Ver no MusicBrainz':'See on MusicBrainz','Ver os samples desta música':'See this song’s samples',
+'Dados do MusicBrainz, uma base aberta e colaborativa: nem toda música tem os samples registrados.':'Data from MusicBrainz, an open, collaborative database: not every song has its samples registered.',
+'Procurando os samples…':'Looking for the samples…','Lendo o link…':'Reading the link…','Tentar de novo':'Try again','Cole o link da música.':'Paste the song link.',
+'Esse link não parece válido. Copie o endereço completo da música.':'That link doesn’t look valid. Copy the song’s full address.','Não consegui abrir esse link. Ele é público?':'Couldn’t open that link. Is it public?',
+'Não reconheci esse link. Use um link de música do YouTube, Spotify, SoundCloud, Apple Music ou Deezer.':'I didn’t recognize that link. Use a song link from YouTube, Spotify, SoundCloud, Apple Music or Deezer.',
+'Esse arquivo não parece ser de música.':'That file doesn’t look like music.','Não consegui descobrir qual é a música.':'Couldn’t figure out which song it is.','Não deu para ler esse link.':'Couldn’t read that link.','Não deu para ler esse arquivo.':'Couldn’t read that file.',
+'Não deu para consultar a base agora.':'Couldn’t check the database right now.','A base de samples está ocupada agora. Tente de novo em alguns segundos.':'The samples database is busy right now. Try again in a few seconds.'
+};
+const PAT=[
+ [/^Playlist “(.+)” criada!$/,'Playlist “$1” created!'],[/^Playlist “(.+)” criada com a música!$/,'Playlist “$1” created with the song!'],
+ [/^Adicionada em “(.+)”!$/,'Added to “$1”!'],[/^Essa música já está em “(.+)”\.$/,'This song is already in “$1”.'],[/^“(.+)” removida\.$/,'“$1” removed.'],
+ [/^“(.+)” salva na sua biblioteca!$/,'“$1” saved to your library!'],[/^“(.+)” será apagada para sempre\.$/,'“$1” will be deleted forever.'],[/^“(.+)” de (.+) será apagada para sempre\.$/,'“$1” by $2 will be deleted forever.'],
+ [/^Mixando \(DJ\) com “(.+)”$/,'Mixing (DJ) into “$1”'],[/^Mixando com “(.+)”$/,'Mixing into “$1”'],[/^Lendo o arquivo “(.+)”…$/,'Reading the file “$1”…'],
+ [/^Encontrada na base como “(.+)”, de (.+)\.$/,'Found in the database as “$1”, by $2.'],[/^Consultando a base de samples \((\d+) de (\d+)\)…$/,'Checking the samples database ($1 of $2)…'],
+ [/^Não achamos resultados para “(.+)”\.( Tente procurar direto no YouTube\.| Tente outro nome\.)?$/,(m,q,x)=>'No results for “'+q+'”.'+(x?(/YouTube/.test(x)?' Try searching YouTube directly.':' Try another name.'):'')],
+ [/^Procurar “(.+)” no YouTube$/,'Search “$1” on YouTube'],[/^(\d+) músicas? encontradas?( no YouTube)?$/,(m,n,y)=>n+(n==='1'?' song found':' songs found')+(y?' on YouTube':'')],
+ [/^(\d+) músicas?$/,(m,n)=>n+(n==='1'?' song':' songs')],[/^Playlist de (.+)$/,'Playlist by $1'],[/^por (.+?)( · .+)?$/,(m,a,b)=>'by '+a+(b?tr(b.slice(3)).replace(/^/,' · '):'')],
+ [/^(Publicada|Privada) · (.+)$/,(m,a,b)=>tr(a)+' · '+tr(b)],[/^(.+) \(você\)$/,'$1 (you)'],
+ [/^Agora você é (.+)!$/,'You are now $1!'],[/^Banir (.+)\?$/,'Ban $1?'],[/^(.+) foi banido\.$/,'$1 was banned.'],[/^(.+) foi desbanido\.$/,'$1 was unbanned.'],
+ [/^Motivo: (.+?)( · desde (.+))?$/,(m,a,b,c)=>'Reason: '+a+(b?' · since '+c:'')],[/^desde (.+)$/,'since $1'],[/^Banidos \((\d+)\)$/,'Banned ($1)'],[/^Playlists públicas \((\d+)\)$/,'Public playlists ($1)'],
+ [/^O nome (.+) já existia, então você ficou como (.+)\. Dá para trocar no perfil\.$/,'The name $1 was taken, so you are $2. You can change it in your profile.'],
+ [/^Você entra no BeatRank com o e-mail (.*)\.$/,'You log in to BeatRank with the email $1.'],[/^A senha precisa ter pelo menos (\d+) caracteres\.$/,'The password must have at least $1 characters.'],
+ [/^\+1 ponto em (\d+) s$/,'+1 point in $1 s'],[/^\+(\d+) pontos no ranking do mês!$/,'+$1 points in this month’s ranking!'],[/^Acertou! \+(\d+) pontos$/,'Correct! +$1 points'],
+ [/^([\d.,]+) pontos$/,'$1 points'],[/^([\d.,]+) pts$/,'$1 pts'],[/^Rodada (\d+) de (\d+)$/,'Round $1 of $2'],[/^(\d+) de (\d+) acertos\. (.*)$/,(m,a,b,c)=>a+' of '+b+' correct. '+tr(c)],
+ [/^Fim de partida · (.+)$/,(m,g)=>'Match over · '+tr(g)],[/^Preparando as batidas de (.+)…$/,(m,g)=>'Preparing the '+tr(g)+' beats…'],
+ [/^([\d.,]+) min ouvidos · ([\d.,]+) pts no jogo$/,'$1 min listened · $2 game pts'],[/^([\d.,]+) min · ([\d.,]+) no jogo$/,'$1 min · $2 in game'],[/^([\d.,]+) pontos no total · ([\d.,]+) min ouvidos$/,'$1 total points · $2 min listened'],
+ [/^Ranking de (.+)$/,'$1 ranking'],[/^E aí, (.+)!$/,'Hey, $1!'],[/^Você está em (\d+)º lugar no mundo este mês\. Bora subir\?$/,'You’re #$1 in the world this month. Let’s climb!'],
+ [/^Top de (.+) · zera em (\d+) dias?\. 1 ponto por minuto ouvido \+ pontos do minigame\.$/,(m,a,d)=>a+' top · resets in '+d+(d==='1'?' day':' days')+'. 1 point per minute listened + mini-game points.'],
+ [/^(\d+)º$/,'#$1'],[/^Tocar (.+)$/,'Play $1'],[/^Ouvir (.+)$/,'Listen to $1'],[/^Abrir playlist (.+)$/,'Open playlist $1'],[/^Jogar no ritmo de (.+)$/,'Play to the beat of $1']
+];
+function tr(s){
+ if(LANG==='pt'||typeof s!=='string')return s;
+ const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m[2];if(!core)return s;
+ let out=EN[core];
+ if(out===undefined){for(const [re,rep] of PAT){if(re.test(core)){out=core.replace(re,rep);break;}}}
+ return out===undefined?s:m[1]+out+m[3];
+}
+if(LANG==='en'){
+ document.documentElement.lang='en';
+ const ATTR=['placeholder','aria-label','title'];
+ const skip=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentElement){if(e.getAttribute('translate')==='no'||/^(SCRIPT|STYLE|TEXTAREA)$/.test(e.tagName))return true;}return false;};
+ const txt=n=>{if(!n.data||!/[A-Za-zÀ-ú]/.test(n.data)||skip(n.parentElement))return;const t=tr(n.data);if(t!==n.data)n.data=t;};
+ const attrs=el=>{if(skip(el))return;for(const a of ATTR){const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v)el.setAttribute(a,t);}}};
+ const walk=root=>{if(root.nodeType===3){txt(root);return;}if(root.nodeType!==1)return;attrs(root);
+  const it=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;while((n=it.nextNode())){if(n.nodeType===3)txt(n);else attrs(n);}};
+ walk(document.body);
+ new MutationObserver(ms=>{for(const m of ms){
+  if(m.type==='childList')m.addedNodes.forEach(walk);
+  else if(m.type==='characterData')txt(m.target);
+  else if(m.type==='attributes')attrs(m.target);
+ }}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});
+}
+// Botão PT / EN
+function langBtn(){return h('button',{class:'tp langb',type:'button',translate:'no',title:LANG==='en'?'Mudar para português':'Switch to English','aria-label':LANG==='en'?'Mudar para português':'Switch to English',
+ onclick:()=>{try{localStorage.setItem('br_lang',LANG==='en'?'pt':'en');}catch(e){}location.reload();}},ic('globe'),LANG==='en'?'PT':'EN');}
 
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
@@ -586,7 +765,7 @@ const key=t=>norm(t.artista)+'|'+norm(t.titulo);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-const fmtN=n=>Number(n||0).toLocaleString('pt-BR');
+const fmtN=n=>Number(n||0).toLocaleString(LOC);
 const nMus=k=>k+(k===1?' música':' músicas');
 const T=(titulo,artista,extra)=>Object.assign({titulo,artista,capa:'',preview:'',videoId:''},extra||{});
 const copyT=t=>({titulo:String(t.titulo||'').slice(0,200),artista:String(t.artista||'').slice(0,200),capa:okCapa(t.capa)?t.capa:'',preview:okPrev(t.preview)?t.preview:'',videoId:okVid(t.videoId)?t.videoId:''});
@@ -717,7 +896,7 @@ function refreshMe(){
 function renderSide(){
  const box=$('#spl');box.replaceChildren();
  if(!S.mine.length){box.append(h('button',{onclick:newPl,style:'border:1px dashed var(--line2);padding:12px;color:var(--dim)'},'+ Crie sua primeira playlist'));return;}
- for(const pl of S.mine)box.append(h('button',{class:S.view==='pl'&&S.open&&S.open.id===pl.id?'on':null,onclick:()=>{S.open={id:pl.id,own:true};go('pl');}},plCover(pl),h('span',null,pl.nome)));
+ for(const pl of S.mine)box.append(h('button',{class:S.view==='pl'&&S.open&&S.open.id===pl.id?'on':null,onclick:()=>{S.open={id:pl.id,own:true};go('pl');}},plCover(pl),h('span',{translate:'no'},pl.nome)));
 }
 let scoreErr=false;
 async function addScore(tipo,minutos,pontos){
@@ -1040,7 +1219,7 @@ function paintRit(){
  if(!R.open)return;const box=$('#ritbody');const t=curTrack();R.cv=null;R.lastBeat=-1;
  $$('[data-rt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rt===R.tab?'true':'false'));
  if(!t){box.replaceChildren(emptyBox('music','Nenhuma música tocando','Toque uma música para ver o ritmo dela aqui, ou jogue no ritmo.'));return;}
- const head=h('div',{class:'rtrk'},cover(t),h('div',{class:'tt'},h('b',null,t.titulo),h('small',null,t.artista)));
+ const head=h('div',{class:'rtrk'},cover(t),h('div',{class:'tt',translate:'no'},h('b',null,t.titulo),h('small',null,t.artista)));
  if(R.tab==='ouvir'){
   const an=R.an&&R.anKey===key(t)?R.an:null;
   const pulse=h('div',{class:'rpulse',id:'rpulse'},h('div',null,h('b',null,an?an.bpm:'…'),h('small',null,'BPM')));
@@ -1177,9 +1356,9 @@ function drawGame(c,nowMs){
   x.beginPath();x.roundRect?x.roundRect(n.lane*lw+lw*.15,ny-9*d,lw*.7,18*d,9*d):x.rect(n.lane*lw+lw*.15,ny-9*d,lw*.7,18*d);x.fill();x.shadowBlur=0;x.globalAlpha=1;}
  // avisos
  if(g.fb&&nowMs-g.fb.at<450){const a=1-(nowMs-g.fb.at)/450;x.globalAlpha=a;x.fillStyle=g.fb.q==='m'||g.fb.q==='x'?'#f87171':LANE_COR[g.fb.lane];x.font=`800 ${18*d}px "Plus Jakarta Sans",system-ui,sans-serif`;x.textAlign='center';
-  x.fillText({p:'Perfeito!',o:'Ótimo!',b:'Bom',m:'Errou',x:'Fora do ritmo'}[g.fb.q],w/2,hitY-60*d-(1-a)*20*d);x.globalAlpha=1;}
+  x.fillText(tr({p:'Perfeito!',o:'Ótimo!',b:'Bom',m:'Errou',x:'Fora do ritmo'}[g.fb.q]),w/2,hitY-60*d-(1-a)*20*d);x.globalAlpha=1;}
  if(g.combo>=5){x.fillStyle='#ffffffcc';x.font=`800 ${30*d}px "Plus Jakarta Sans",system-ui,sans-serif`;x.textAlign='center';x.fillText(g.combo+'x',w/2,hh*.32);}
- if(now<1.6&&g.st==='play'){x.fillStyle='#fff';x.font=`800 ${22*d}px "Plus Jakarta Sans",system-ui,sans-serif`;x.textAlign='center';x.fillText('Prepare-se!',w/2,hh*.45);}
+ if(now<1.6&&g.st==='play'){x.fillStyle='#fff';x.font=`800 ${22*d}px "Plus Jakarta Sans",system-ui,sans-serif`;x.textAlign='center';x.fillText(tr('Prepare-se!'),w/2,hh*.45);}
  // progresso
  x.fillStyle='#ffffff1f';x.fillRect(0,0,w,4*d);x.fillStyle='#ec4899';x.fillRect(0,0,w*Math.min(1,now/g.an.dur),4*d);
  const sc=$('#rsc');if(sc){sc.textContent=fmtN(g.score);$('#rco').textContent=g.combo;$('#rac').textContent=Math.round(ritAcc(g)*100)+'%';}
@@ -1360,6 +1539,7 @@ $('#ytx').append(ic('x'));$('#snew').append(ic('plus'));$('#fclose').append(ic('
 $('#fadd').append(ic('plus'));$('#padd').append(ic('plus'));
 $$('[data-a=prev]').forEach(b=>b.append(ic('prev')));$$('[data-a=next]').forEach(b=>b.append(ic('next')));
 $('#snew').addEventListener('click',newPl);
+$('.chipz').prepend(langBtn());$('#auth').append(langBtn());
 $('#banico').append(ic('ban'));$('#banout').addEventListener('click',async()=>{$('#banned').hidden=true;await logout();});
 function go(v){if(G.active&&v!=='jogar')abortGame();S.view=v;S.navv=v==='pl'?(S.open&&S.open.own?'lib':'explorar'):v;$('#full').hidden=true;render(true);window.scrollTo({top:0});}
 function render(anim){
@@ -1375,7 +1555,7 @@ function trackRow(t,onPlay,opts){
  return h('div',{class:'tr','data-k':key(t)},
   opts.n?h('span',{class:'n'},h('span',null,opts.n),eqm()):null,
   h('button',{class:'cvb',onclick:onPlay,'aria-label':'Tocar '+t.titulo},cover(t),h('span',{class:'pl'},ic('play'))),
-  h('div',{class:'tt',onclick:onPlay,style:'cursor:pointer'},h('b',null,t.titulo),h('small',null,t.artista)),
+  h('div',{class:'tt',onclick:onPlay,style:'cursor:pointer',translate:'no'},h('b',null,t.titulo),h('small',null,t.artista)),
   h('button',{class:'ib',onclick:()=>{R.want=key(t);onPlay();},'aria-label':'Jogar no ritmo de '+t.titulo,title:'Jogar no ritmo'},ic('game')),
   opts.extra||null,
   opts.noAdd?null:h('button',{class:'ib',onclick:()=>addSheet(t),'aria-label':'Adicionar à playlist',title:'Adicionar à playlist'},ic('plus')));
@@ -1385,14 +1565,14 @@ function plCard(pl,own){
  return h('article',{class:'card'},
   h('div',{class:'cw'},h('button',{class:'co',onclick:open,'aria-label':'Abrir playlist '+pl.nome},plCover(pl)),
    pl.musicas.length?h('button',{class:'fab',onclick:()=>playQueue(pl.musicas,0,{pl,own}),'aria-label':'Ouvir '+pl.nome},ic('play')):null),
-  h('button',{class:'co',onclick:open,tabindex:'-1'},h('div',{class:'tt'},h('b',null,pl.nome),h('small',null,(own?(pl.publica?'Publicada':'Privada'):'por '+(pl.dono_nome||'alguém'))+' · '+nMus(pl.musicas.length)))),
+  h('button',{class:'co',onclick:open,tabindex:'-1'},h('div',{class:'tt'},h('b',{translate:'no'},pl.nome),h('small',null,(own?(pl.publica?'Publicada':'Privada'):'por '+(pl.dono_nome||'alguém'))+' · '+nMus(pl.musicas.length)))),
   own?null:h('button',{class:'btn',style:'min-height:38px;font-size:14px',onclick:e=>savePl(pl,e.currentTarget)},ic('save'),'Salvar'));
 }
 
 // ---------- Telas ----------
 const VIEWS={
  explorar(m){
-  const me=myRank();const mes=new Date().toLocaleDateString('pt-BR',{month:'long'});
+  const me=myRank();const mes=new Date().toLocaleDateString(LOC,{month:'long'});
   m.append(h('section',{class:'hero'},
    h('div',{style:'position:relative;z-index:1'},h('p',{class:'kick'},'Ranking de '+mes),h('h1',null,'E aí, '+S.user.nome+'!'),
     h('p',null,me.pos?`Você está em ${me.pos}º lugar no mundo este mês. Bora subir?`:'Ouça músicas e jogue o minigame para entrar no ranking.'),
@@ -1434,7 +1614,7 @@ const VIEWS={
   const capFile=own?h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,id:'plfile',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)changePlCover(pl,f);}}):null;
   m.append(h('section',{class:'ph'},h('div',{class:'cw',id:'plcw'},plCover(pl),own?h('label',{class:'plcap',for:'plfile',title:'Escolher foto de capa'},ic('camera'),pl.capa_url?'Trocar capa':'Adicionar capa'):null,capFile),h('div',null,
    h('span',{class:'badge'},ic(own?(pl.publica?'globe':'lock'):'globe'),own?(pl.publica?'Playlist publicada':'Playlist privada'):'Playlist de '+(pl.dono_nome||'alguém')),
-   h('h1',null,pl.nome),h('p',{style:'color:var(--mut);margin-bottom:16px'},nMus(pl.musicas.length)),h('div',{class:'row'},acts))));
+   h('h1',{translate:'no'},pl.nome),h('p',{style:'color:var(--mut);margin-bottom:16px'},nMus(pl.musicas.length)),h('div',{class:'row'},acts))));
   if(!pl.musicas.length){m.append(emptyBox('music','Playlist vazia','Vá em Buscar e toque no + de uma música para adicionar aqui.',h('button',{class:'btn pri',onclick:()=>go('buscar')},ic('search'),'Buscar músicas')));return;}
   m.append(h('div',{class:'list'},pl.musicas.map((t,i)=>trackRow(t,()=>playQueue(pl.musicas,i,{pl,own}),{n:i+1,noAdd:own,extra:own?[
    h('button',{class:'ib',disabled:i===0,onclick:()=>moveSong(pl,i,-1),'aria-label':'Subir'},ic('up')),
@@ -1480,7 +1660,7 @@ const VIEWS={
  ranking(m){
   const now=new Date();const fim=new Date(now.getFullYear(),now.getMonth()+1,1);const dias=Math.ceil((fim-now)/864e5);
   m.append(h('div',{class:'row',style:'justify-content:space-between;align-items:flex-end;margin:8px 0 6px'},h('h1',{class:'pt',style:'margin:0'},'Ranking mundial'),h('button',{class:'btn',onclick:loadRank},ic('refresh'),'Atualizar')));
-  m.append(h('p',{class:'sub',style:'margin:8px 0 22px'},'Top de '+now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+' · zera em '+dias+(dias===1?' dia':' dias')+'. 1 ponto por minuto ouvido + pontos do minigame.'));
+  m.append(h('p',{class:'sub',style:'margin:8px 0 22px'},'Top de '+now.toLocaleDateString(LOC,{month:'long',year:'numeric'})+' · zera em '+dias+(dias===1?' dia':' dias')+'. 1 ponto por minuto ouvido + pontos do minigame.'));
   m.append(h('div',{id:'rk'}));paintRank();
  }
 };
@@ -1671,7 +1851,7 @@ function paintSm(){
    SM.cand.forEach((t,i)=>cbox.append(trackRow(t,()=>playQueue(SM.cand,i,null),{extra:h('button',{class:'btn pri',style:'min-height:36px;padding:0 12px;font-size:13px',onclick:()=>smVer(t)},ic('disc'),'Ver samples')})));}}
  const v=SM.v;box.replaceChildren();
  if(v.st==='idle')return;
- const head=v.alvo?h('div',{class:'smhead'},cover(v.alvo),h('div',{class:'tt'},h('small',null,'Samples de'),h('b',null,v.alvo.titulo),h('small',null,v.alvo.artista||'artista desconhecido'))):null;
+ const head=v.alvo?h('div',{class:'smhead'},cover(v.alvo),h('div',{class:'tt'},h('small',null,'Samples de'),h('b',{translate:'no'},v.alvo.titulo),h('small',{translate:'no'},v.alvo.artista||tr('artista desconhecido')))):null;
  if(v.st==='load'){box.append(h('section',{class:'psec'},head,h('div',{class:'row'},eqm(),h('p',{class:'hint',id:'smprog'},v.msg))));return;}
  if(v.st==='err'){box.append(h('section',{class:'psec'},head,h('p',{class:'err'},v.msg),v.alvo?h('button',{class:'btn',style:'justify-self:start',onclick:()=>smVer(v.alvo)},'Tentar de novo'):null));return;}
  const d=v.d,q=encodeURIComponent(((v.alvo.artista||'')+' '+v.alvo.titulo).trim());
@@ -1736,7 +1916,7 @@ function addSheet(t){
  const cb=h('button',{class:'btn pri',type:'submit'},'Criar');
  openModal(h('h3',null,'Adicionar à playlist'),
   h('div',{class:'tr',style:'padding:0'},cover(t),h('div',{class:'tt'},h('b',null,t.titulo),h('small',null,t.artista))),
-  S.mine.length?h('div',{class:'list'},S.mine.map(pl=>h('button',{class:'opl',onclick:e=>add(pl,e.currentTarget)},plCover(pl),h('div',{class:'tt'},h('b',null,pl.nome),h('small',null,nMus(pl.musicas.length)))))):h('p',{style:'color:var(--mut)'},'Você ainda não tem playlists. Crie uma abaixo.'),
+  S.mine.length?h('div',{class:'list'},S.mine.map(pl=>h('button',{class:'opl',onclick:e=>add(pl,e.currentTarget)},plCover(pl),h('div',{class:'tt'},h('b',{translate:'no'},pl.nome),h('small',null,nMus(pl.musicas.length)))))):h('p',{style:'color:var(--mut)'},'Você ainda não tem playlists. Crie uma abaixo.'),
   h('form',{class:'sbar',style:'margin:0',onsubmit:async e=>{e.preventDefault();const n=inp.value.trim();if(!n){toast('Dê um nome para a playlist.','bad');return;}
    cb.disabled=true;try{const r=await DB.create(n,[copyT(t)]);S.mine.unshift(r);closeModal();toast('Playlist “'+n+'” criada com a música!');renderSide();if(S.view==='lib')render();}catch(err){toast('Não foi possível criar.','bad');cb.disabled=false;}}},inp,cb),
   h('button',{class:'btn',onclick:closeModal},'Cancelar'));
@@ -1868,7 +2048,7 @@ function paintAdmin(){
  box.append(h('section',{class:'psec',style:'margin-top:0'},h('h2',null,'Jogadores'),h('div',{class:'sfield'},ic('search'),inp),list));
  const bl=h('div',{class:'adm'});
  if(!S.banList.length)bl.append(h('p',{class:'hint'},'Ninguém banido. Tudo tranquilo por aqui. 😎'));
- for(const b of S.banList)bl.append(h('div',{class:'ar'},av(b.nome_usuario),h('div',{class:'tt'},h('b',null,b.nome_usuario||'jogador'),h('small',null,(b.motivo?'Motivo: '+b.motivo+' · ':'')+'desde '+new Date(b.created_at).toLocaleDateString('pt-BR'))),
+ for(const b of S.banList)bl.append(h('div',{class:'ar'},av(b.nome_usuario),h('div',{class:'tt'},h('b',null,b.nome_usuario||'jogador'),h('small',null,(b.motivo?'Motivo: '+b.motivo+' · ':'')+'desde '+new Date(b.created_at).toLocaleDateString(LOC))),
   h('button',{class:'btn sm',onclick:e=>unbanUser(b,e.currentTarget)},'Desbanir')));
  box.append(h('section',{class:'psec'},h('h2',null,'Banidos ('+S.banList.length+')'),bl));
  const pl=h('div',{class:'adm'});
